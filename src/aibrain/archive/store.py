@@ -84,10 +84,14 @@ def _conversation_id(provider: str, external_id: str) -> str:
 
 
 @contextmanager
-def _connection(path: Path) -> Iterator[sqlite3.Connection]:
-    connection = sqlite3.connect(path, timeout=10)
+def _connection(path: Path, *, read_only: bool = False) -> Iterator[sqlite3.Connection]:
+    if read_only:
+        connection = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True, timeout=10)
+        connection.execute("PRAGMA query_only = ON")
+    else:
+        connection = sqlite3.connect(path, timeout=10)
+        connection.execute("PRAGMA foreign_keys = ON")
     connection.row_factory = sqlite3.Row
-    connection.execute("PRAGMA foreign_keys = ON")
     connection.execute("PRAGMA busy_timeout = 10000")
     try:
         yield connection
@@ -102,8 +106,14 @@ def _connection(path: Path) -> Iterator[sqlite3.Connection]:
 class ArchiveStore:
     """A small local archive. It never reads or writes provider databases."""
 
-    def __init__(self, path: str | Path | None = None) -> None:
+    def __init__(self, path: str | Path | None = None, *, read_only: bool = False) -> None:
         self.path = Path(path).expanduser() if path is not None else default_database_path()
+        self.read_only = read_only
+        if read_only:
+            if not self.path.is_file():
+                raise FileNotFoundError(f"AI Brain archive database not found: {self.path}")
+            return
+
         parent_existed = self.path.parent.exists()
         self.path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         if os.name == "posix" and not parent_existed:
@@ -114,12 +124,17 @@ class ArchiveStore:
         if os.name == "posix":
             self.path.chmod(0o600)
 
+    def _require_writable(self) -> None:
+        if self.read_only:
+            raise PermissionError("This AI Brain archive handle is read-only")
+
     def import_conversation(
         self,
         conversation: ArchivedConversation,
         *,
         source_name: str | None = None,
     ) -> bool:
+        self._require_writable()
         raw_json = _canonical_json(conversation.raw_data)
         content_hash = hashlib.sha256(raw_json.encode("utf-8")).hexdigest()
         imported_at = datetime.now(UTC).isoformat()
@@ -207,15 +222,26 @@ class ArchiveStore:
                 )
         return True
 
-    def search(self, query: str, limit: int = 30) -> list[dict[str, Any]]:
+    def search(
+        self,
+        query: str,
+        limit: int = 30,
+        *,
+        provider: str | None = None,
+    ) -> list[dict[str, Any]]:
         tokens = re.findall(r"[\w'-]+", query, flags=re.UNICODE)
         if not tokens:
             return []
         match_expression = " AND ".join('"' + token.replace('"', '""') + '"' for token in tokens)
         bounded_limit = max(1, min(int(limit), 200))
-        with _connection(self.path) as connection:
+        provider_filter = " AND conversations.provider = ?" if provider else ""
+        parameters: list[Any] = [match_expression]
+        if provider:
+            parameters.append(provider)
+        parameters.append(bounded_limit)
+        with _connection(self.path, read_only=self.read_only) as connection:
             rows = connection.execute(
-                """
+                f"""
                 SELECT
                     messages_fts.conversation_id,
                     messages_fts.message_id,
@@ -228,11 +254,11 @@ class ArchiveStore:
                     conversations.updated_at
                 FROM messages_fts
                 JOIN conversations ON conversations.id = messages_fts.conversation_id
-                WHERE messages_fts MATCH ?
+                WHERE messages_fts MATCH ?{provider_filter}
                 ORDER BY score
                 LIMIT ?
                 """,
-                (match_expression, bounded_limit),
+                parameters,
             ).fetchall()
         return [dict(row) for row in rows]
 
@@ -255,7 +281,7 @@ class ArchiveStore:
         if len(requested) > 10:
             raise ValueError("At most 10 conversation IDs may be selected")
 
-        with _connection(self.path) as connection:
+        with _connection(self.path, read_only=self.read_only) as connection:
             if requested:
                 placeholders = ",".join("?" for _ in requested)
                 rows = connection.execute(
@@ -347,7 +373,7 @@ class ArchiveStore:
         return candidates[:limit]
 
     def stats(self) -> dict[str, int]:
-        with _connection(self.path) as connection:
+        with _connection(self.path, read_only=self.read_only) as connection:
             conversations = connection.execute("SELECT COUNT(*) FROM conversations").fetchone()[0]
             messages = connection.execute("SELECT COUNT(*) FROM messages").fetchone()[0]
             versions = connection.execute("SELECT COUNT(*) FROM source_versions").fetchone()[0]
@@ -357,16 +383,90 @@ class ArchiveStore:
             "source_versions": int(versions),
         }
 
-    def list_conversations(self, limit: int = 50) -> list[dict[str, Any]]:
+    def list_conversations(
+        self,
+        limit: int = 50,
+        *,
+        provider: str | None = None,
+    ) -> list[dict[str, Any]]:
         bounded_limit = max(1, min(int(limit), 500))
-        with _connection(self.path) as connection:
+        provider_filter = "WHERE provider = ?" if provider else ""
+        parameters: list[Any] = [provider] if provider else []
+        parameters.append(bounded_limit)
+        with _connection(self.path, read_only=self.read_only) as connection:
             rows = connection.execute(
-                """
+                f"""
                 SELECT id, provider, external_id, title, created_at, updated_at, imported_at
                 FROM conversations
+                {provider_filter}
                 ORDER BY COALESCE(updated_at, imported_at) DESC
                 LIMIT ?
                 """,
-                (bounded_limit,),
+                parameters,
             ).fetchall()
         return [dict(row) for row in rows]
+
+    def get_conversation(
+        self,
+        provider: str,
+        external_id: str,
+        *,
+        limit: int = 100,
+        offset: int = 0,
+    ) -> dict[str, Any] | None:
+        """Return normalized, searchable content only—never the raw source export."""
+        bounded_limit = max(1, min(int(limit), 500))
+        bounded_offset = max(0, int(offset))
+        with _connection(self.path, read_only=self.read_only) as connection:
+            conversation = connection.execute(
+                """
+                SELECT id, provider, external_id, title, created_at, updated_at, imported_at, metadata_json
+                FROM conversations
+                WHERE provider = ? AND external_id = ?
+                """,
+                (provider, external_id),
+            ).fetchone()
+            if conversation is None:
+                return None
+
+            total = int(
+                connection.execute(
+                    "SELECT COUNT(*) FROM messages WHERE conversation_id = ?",
+                    (conversation["id"],),
+                ).fetchone()[0]
+            )
+            rows = connection.execute(
+                """
+                SELECT external_id, sequence, role, content, created_at, metadata_json
+                FROM messages
+                WHERE conversation_id = ?
+                ORDER BY sequence
+                LIMIT ? OFFSET ?
+                """,
+                (conversation["id"], bounded_limit, bounded_offset),
+            ).fetchall()
+
+        return {
+            "provider": conversation["provider"],
+            "conversation_id": conversation["external_id"],
+            "title": conversation["title"],
+            "created_at": conversation["created_at"],
+            "updated_at": conversation["updated_at"],
+            "imported_at": conversation["imported_at"],
+            "metadata": json.loads(conversation["metadata_json"]),
+            "messages": [
+                {
+                    "message_id": row["external_id"],
+                    "sequence": int(row["sequence"]),
+                    "role": row["role"],
+                    "content": row["content"],
+                    "created_at": row["created_at"],
+                    "metadata": json.loads(row["metadata_json"]),
+                }
+                for row in rows
+            ],
+            "total_messages": total,
+            "offset": bounded_offset,
+            "limit": bounded_limit,
+            "has_more": bounded_offset + len(rows) < total,
+        }
