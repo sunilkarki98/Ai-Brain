@@ -104,10 +104,15 @@ class ArchiveStore:
 
     def __init__(self, path: str | Path | None = None) -> None:
         self.path = Path(path).expanduser() if path is not None else default_database_path()
-        self.path.parent.mkdir(parents=True, exist_ok=True)
+        parent_existed = self.path.parent.exists()
+        self.path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        if os.name == "posix" and not parent_existed:
+            self.path.parent.chmod(0o700)
         with _connection(self.path) as connection:
             connection.execute("PRAGMA journal_mode = WAL")
             connection.executescript(SCHEMA)
+        if os.name == "posix":
+            self.path.chmod(0o600)
 
     def import_conversation(
         self,
