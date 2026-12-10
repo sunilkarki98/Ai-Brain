@@ -17,6 +17,17 @@ Repository: https://github.com/NevaMind-AI/memU
 
 Decision: use MemU as an optional memory/extraction engine and reuse its maintained host integration rather than forking a private Hermes database reader. Its beta status and embedding-provider configuration remain explicit integration risks. The package is optional and exactly Git-tag-pinned; a dedicated CI smoke test verifies installation and the Hermes CLI entry point.
 
+## Selected: MCP Python SDK (optional)
+
+Repository: https://github.com/modelcontextprotocol/python-sdk
+
+- License: MIT.
+- AI Brain pins `mcp==1.30.0`, from the SDK's maintained v1.x compatibility line. The upstream README recommends a `<2` upper bound for v1.x clients because v2 is a separate API line.
+- Used only for the stdio FastMCP transport. No HTTP listener is enabled.
+- The dependency is optional; the archive and CLI work without the MCP extra.
+
+Decision: expose a deliberately small read-only tool surface. The MCP integration is tested through the SDK's in-memory client/server transport and with a CI smoke job.
+
 ## Deferred: OpenAugi
 
 Repository: https://github.com/bitsofchris/openaugi
