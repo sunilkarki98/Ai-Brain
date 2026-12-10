@@ -2,7 +2,7 @@
 
 A local-first Personal AI Knowledge Hub that keeps your AI conversations useful beyond a single chat.
 
-AI Brain is designed to collect conversations from AI tools, preserve the original source material, extract reusable knowledge with provenance, and make approved knowledge available to compatible assistants through MCP.
+AI Brain collects supported AI conversations into a local archive, preserves original source versions, prepares reusable knowledge with provenance, and exposes read-only conversation search to compatible assistants through MCP. Approved-memory retrieval through MCP remains a later milestone.
 
 ## Product goals
 
@@ -18,7 +18,7 @@ AI Brain is designed to collect conversations from AI tools, preserve the origin
 - ChatGPT export importer — an AI Brain adapter that preserves imported source conversations before memory extraction.
 - Hermes — use the supported local session database integration; never write to or modify Hermes's database.
 - [MemU](https://github.com/NevaMind-AI/memU) — optional, pinned memory engine with a maintained Hermes integration. Install the pinned upstream source extra with `python -m pip install -e ".[memory]"` (requires Git).
-- MCP — expose approved knowledge and searchable conversation context to other compatible AI clients.
+- MCP — expose searchable conversation context to compatible AI clients through a deliberately read-only interface.
 
 See the architecture, open-source review, roadmap, and [local Ollama embeddings guide](docs/local-embeddings-ollama.md) in the docs directory.
 
@@ -53,7 +53,7 @@ Prepare a batch of up to ten sessions:
 aibrain memory prepare --limit 10
 ```
 
-AI Brain calls MemU's local backend to prepare the jobs, then prints the executor prompt and the memory review directory. It does not start Hermes, call an LLM, or commit memory automatically. Run the printed prompt in a Hermes session, inspect the generated Markdown files, and commit only after review:
+AI Brain calls MemU's local backend to prepare the jobs, then prints the executor prompt and the memory review directory. It does not start Hermes, call an LLM, or commit memory automatically. Run the printed prompt in a Hermes session. For per-file editing and approval, open the local dashboard's Memory review page; the CLI commit remains available for users who review files manually:
 
 ```bash
 aibrain memory commit <run-id> --confirm
@@ -70,7 +70,7 @@ python -m pip install -e ".[web]"
 aibrain dashboard
 ```
 
-Open [http://127.0.0.1:8765](http://127.0.0.1:8765). It supports local archive search, ChatGPT/Hermes import status, conversation detail, and per-file memory review. The server binds to loopback only. See [docs/dashboard.md](docs/dashboard.md) for setup and privacy boundaries.
+Open [http://127.0.0.1:8765](http://127.0.0.1:8765). It supports local archive search, ChatGPT/Hermes import, conversation detail, and per-file memory review. You can edit, approve or reject each draft; only approved files are sent to MemU after every draft has a decision. The server binds to loopback only. See [docs/dashboard.md](docs/dashboard.md) for setup and privacy boundaries.
 
 ## Connect Hermes through MCP
 
@@ -91,7 +91,9 @@ The initial repository is only application code and documentation. No conversati
 
 ## Status
 
-Early project foundation. Integrations are being evaluated and will be added incrementally with tests. No integration is considered complete until import idempotency, provenance, read-only access, and recovery behavior are verified.
+The first local dashboard and conversation-archive foundation are implemented on the `feat/foundation-modular-core` branch. GitHub Actions currently passes all six jobs: Python 3.11, 3.12, and 3.13 unit tests, MemU integration smoke, MCP integration smoke, and dashboard integration tests.
+
+**Still requires validation on the user's machine:** importing a real ChatGPT export and Hermes database, checking local MemU/Ollama configuration, and connecting the MCP server to the installed Hermes profile. The feature branch is under review in [Draft PR #1](https://github.com/sunilkarki98/Ai-Brain/pull/1); it has not been merged into `main`.
 
 ## License
 
