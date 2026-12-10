@@ -317,6 +317,12 @@ def _append_memory_provenance(job_path: Path, source: dict[str, Any], manifest_p
         f"Conversation title: {source['title']}",
         f"Branch selection: {source['branch_mode']}",
         "",
+        "Original source references for this session:",
+        *[
+            f"- {message['source_ref']} (role={message['role']})"
+            for message in source["messages"]
+        ],
+        "",
         "The manifest maps each item index in this transcript to the original provider message ID.",
         "For every factual statement written to or patched into a memory file, add an explicit source",
         "reference in the body using the exact source_ref value from the manifest, for example:",
