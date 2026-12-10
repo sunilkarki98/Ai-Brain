@@ -63,10 +63,12 @@ def test_dashboard_serves_local_page_and_static_assets(tmp_path):
     client, _ = client_for(tmp_path)
 
     page = client.get("/")
+    hostile_host = client.get("/", headers={"Host": "remote.example"})
     css = client.get("/static/app.css")
     js = client.get("/static/app.js")
 
     assert "AI Brain" in page.text
+    assert hostile_host.status_code == 400
     assert css.status_code == 200
     assert "grid-template-columns" in css.text
     assert js.status_code == 200
