@@ -9,6 +9,12 @@ AI Brain's MCP server is a local stdio process. It opens the existing archive in
 
 There are no MCP tools for import, writes, memory approval, deletion, or raw export access.
 
+## Choose one Hermes memory-capture route
+
+AI Brain's recommended route is to import Hermes history with `aibrain import-hermes`, prepare a source-linked batch with `aibrain memory prepare`, run the displayed job prompt in Hermes, review the generated files, and explicitly commit with `aibrain memory commit <run-id> --confirm`.
+
+MemU also provides an optional automatic `on_session_end` hook through `aibrain integrations hermes install --confirm`. Do not enable that hook for the same sessions that you import and process through AI Brain: running both paths can create duplicate derived memories. Start with the AI Brain route; the optional hook is a separate capture mode for later evaluation.
+
 ## 1. Install the optional MCP extra
 
 From an AI Brain checkout:
