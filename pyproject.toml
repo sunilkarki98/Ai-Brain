@@ -14,7 +14,7 @@ dependencies = []
 
 [project.optional-dependencies]
 test = ["pytest>=8.0"]
-memory = ["memu-cli==3.0.0b0"]
+memory = ["memu-cli @ git+https://github.com/NevaMind-AI/memU.git@v3.0.0-beta.0"]
 
 [project.scripts]
 aibrain = "aibrain.cli:main"
