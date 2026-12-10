@@ -213,13 +213,17 @@ class ArchiveStore:
                         _canonical_json(message.metadata),
                     ),
                 )
-                connection.execute(
-                    """
-                    INSERT INTO messages_fts (conversation_id, message_id, title, role, content)
-                    VALUES (?, ?, ?, ?, ?)
-                    """,
-                    (conversation_id, message_id, conversation.title, message.role, message.content),
-                )
+                # Tool outputs may contain credentials or large machine-generated payloads.
+                # Preserve them in the local archive/source version, but keep full-text
+                # search restricted to human-visible user/assistant conversation text.
+                if message.role in {"user", "assistant"} and message.content.strip():
+                    connection.execute(
+                        """
+                        INSERT INTO messages_fts (conversation_id, message_id, title, role, content)
+                        VALUES (?, ?, ?, ?, ?)
+                        """,
+                        (conversation_id, message_id, conversation.title, message.role, message.content),
+                    )
         return True
 
     def search(
@@ -429,17 +433,24 @@ class ArchiveStore:
             if conversation is None:
                 return None
 
+            # The MCP-facing normalized transcript deliberately omits tool messages:
+            # tool outputs and call arguments may contain secrets or private payloads.
             total = int(
                 connection.execute(
-                    "SELECT COUNT(*) FROM messages WHERE conversation_id = ?",
+                    """
+                    SELECT COUNT(*) FROM messages
+                    WHERE conversation_id = ? AND role IN ('user', 'assistant') AND content != ''
+                    """,
                     (conversation["id"],),
                 ).fetchone()[0]
             )
             rows = connection.execute(
                 """
-                SELECT external_id, sequence, role, content, created_at, metadata_json
+                SELECT external_id, sequence, role, content, created_at
                 FROM messages
                 WHERE conversation_id = ?
+                  AND role IN ('user', 'assistant')
+                  AND content != ''
                 ORDER BY sequence
                 LIMIT ? OFFSET ?
                 """,
@@ -461,7 +472,6 @@ class ArchiveStore:
                     "role": row["role"],
                     "content": row["content"],
                     "created_at": row["created_at"],
-                    "metadata": json.loads(row["metadata_json"]),
                 }
                 for row in rows
             ],
