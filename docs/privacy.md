@@ -39,6 +39,16 @@ The normal AI Brain workflow imports Hermes session history and then prepares a 
 - The server is local, but retrieved conversation text becomes part of the connected assistant's context. When Hermes or another client uses a hosted LLM provider, that provider may receive the text needed to answer. A local MCP server alone does not make a hosted model session offline.
 - The Hermes setup guide recommends an explicit allowlist of the four read tools and disables MCP resource/prompt utility wrappers.
 
+## Local dashboard boundary
+
+- The optional dashboard is a local FastAPI process bound to `127.0.0.1`; it does not accept LAN/public binding.
+- The browser app uses a same-origin CSRF token, an HttpOnly SameSite cookie, a restrictive Host allowlist, and no CORS policy.
+- ChatGPT upload size is capped at 512 MB. The temporary staging file is created with private permissions and removed after import.
+- The dashboard can edit only AI Brain-managed staged MemU Markdown files under a validated run workspace. It cannot rewrite original archived conversations.
+- Memory commit is blocked until every generated Markdown file has an explicit approve/reject decision. Only approved files enter MemU; rejected files are copied to the private AI Brain rejected folder before removal from the MemU run workspace.
+- If a commit is interrupted or its result is ambiguous, the review run is blocked for inspection instead of being automatically retried.
+- The dashboard is designed for a trusted local user profile, not multiple users or remote access. Do not tunnel or proxy it to the public internet.
+
 ## Git hygiene
 
 The repository contains application code and documentation only. Before publishing a commit, inspect staged files and confirm no local runtime data is included.
