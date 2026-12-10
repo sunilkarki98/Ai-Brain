@@ -274,3 +274,20 @@ def test_hermes_home_and_explicit_database_resolution(tmp_path, monkeypatch):
     assert hermes_state_db_path() == tmp_path / "profiles" / "coder" / "state.db"
     assert hermes_state_db_path(tmp_path / "custom" / "state.db") == tmp_path / "custom" / "state.db"
     assert hermes_state_db_path(tmp_path / "custom-directory") == tmp_path / "custom-directory" / "state.db"
+
+
+def test_hermes_tool_outputs_are_archived_but_not_searchable_or_exposed_to_mcp_reads(tmp_path):
+    source = tmp_path / "state.db"
+    make_hermes_db(source)
+    store = ArchiveStore(tmp_path / "archive.sqlite3")
+    import_hermes_sessions(store, source_db=source, session_ids=["session-1"])
+
+    # Tool text remains in the local normalized archive for a future local UI/audit view,
+    # but the safe retrieval surface returns only non-empty user/assistant messages.
+    assert store.search("two useful local-first projects") == []
+    visible = store.get_conversation("hermes", "session-1")
+    assert visible is not None
+    assert [item["role"] for item in visible["messages"]] == ["user", "assistant"]
+    assert visible["total_messages"] == 2
+    assert all("metadata" not in item for item in visible["messages"])
+    assert "Found two useful local-first projects" not in json.dumps(visible, ensure_ascii=False)
