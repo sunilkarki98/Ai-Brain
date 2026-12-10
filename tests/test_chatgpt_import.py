@@ -95,3 +95,65 @@ def load_chatgpt_export_from_object(raw):
     from aibrain.archive.chatgpt import parse_chatgpt_conversation
 
     return parse_chatgpt_conversation(raw)
+
+
+
+def test_internal_channels_and_tool_recipient_messages_are_not_search_indexed():
+    from aibrain.archive.chatgpt import parse_chatgpt_conversation
+
+    raw = sample_conversation()
+    raw["mapping"]["analysis-node"] = {
+        "id": "analysis-node",
+        "parent": "user-node",
+        "children": [],
+        "message": {
+            "author": {"role": "assistant"},
+            "content": {"parts": ["hidden internal reasoning"]},
+            "metadata": {"channel": "analysis"},
+            "create_time": 1700000003,
+        },
+    }
+    raw["mapping"]["tool-node"] = {
+        "id": "tool-node",
+        "parent": "user-node",
+        "children": [],
+        "message": {
+            "author": {"role": "assistant"},
+            "recipient": "python",
+            "content": {"parts": ["print('private tool input')"]},
+            "create_time": 1700000004,
+        },
+    }
+
+    parsed = parse_chatgpt_conversation(raw)
+    indexed_text = json.dumps(
+        [{"role": message.role, "content": message.content} for message in parsed.messages],
+        ensure_ascii=False,
+    )
+
+    assert "hidden internal reasoning" not in indexed_text
+    assert "private tool input" not in indexed_text
+    assert "hidden internal reasoning" in json.dumps(parsed.raw_data, ensure_ascii=False)
+    assert "private tool input" in json.dumps(parsed.raw_data, ensure_ascii=False)
+
+
+def test_internal_chatgpt_channels_are_not_searchable_after_import(tmp_path):
+    from aibrain.archive.chatgpt import parse_chatgpt_conversation
+
+    raw = sample_conversation("Normal final answer")
+    raw["mapping"]["analysis-node"] = {
+        "id": "analysis-node",
+        "parent": "user-node",
+        "children": [],
+        "message": {
+            "author": {"role": "assistant"},
+            "content": {"parts": ["hidden internal reasoning"]},
+            "metadata": {"channel": "analysis"},
+            "create_time": 1700000003,
+        },
+    }
+    store = ArchiveStore(tmp_path / "archive.sqlite3")
+    store.import_conversation(parse_chatgpt_conversation(raw))
+
+    assert store.search("reasoning") == []
+    assert store.search("Normal final") 
