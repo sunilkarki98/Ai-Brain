@@ -28,6 +28,13 @@ The AI Brain Hermes archive importer opens the canonical state.db in read-only m
 - AI Brain sets `MEMU_TELEMETRY=0` by default for its own MemU subprocess calls. MemU's background Hermes hook is a separate process; disable its persistent telemetry with `[telemetry] enabled = false` in `~/.memu/config.toml`.
 - Running the printed job prompt in Hermes may use whichever LLM provider Hermes is configured to use. No agent is launched automatically by AI Brain.
 
+## MCP access boundary
+
+- The AI Brain MCP server uses stdio and a SQLite read-only connection; it exposes no write, delete, import, approval, or raw-export tools.
+- It reads only the normalized searchable message index. It does not retrieve the original raw export payloads or Hermes system prompts/reasoning sidecars.
+- The server is local, but retrieved conversation text becomes part of the connected assistant's context. When Hermes or another client uses a hosted LLM provider, that provider may receive the text needed to answer. A local MCP server alone does not make a hosted model session offline.
+- The Hermes setup guide recommends an explicit allowlist of the four read tools and disables MCP resource/prompt utility wrappers.
+
 ## Git hygiene
 
 The repository contains application code and documentation only. Before publishing a commit, inspect staged files and confirm no local runtime data is included.
