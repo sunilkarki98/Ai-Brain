@@ -403,3 +403,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 @media (max-width: 760px) {
   .nav-item { font-size: 13px !important; }
 }
+
+/* Keep provider badges readable at the same 12px floor. */
+.recent-source { font-size: 12px; }
