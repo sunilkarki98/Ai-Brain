@@ -484,7 +484,8 @@ def commit_memu_run(
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     if manifest.get("status") != "prepared":
         raise ValueError(f"MemU run is not awaiting commit (status={manifest.get('status')!r})")
-    if manifest.get("review_state") in {"commit_in_progress", "commit_requires_inspection", "committed"}:
+    review_state = manifest.get("review_state")
+    if review_state is not None and not (preflight_done and review_state == "commit_in_progress"):
         raise ValueError("This memory run has entered a reviewed commit state and cannot be committed again.")
 
     executable = _memu_executable(which)
@@ -649,7 +650,9 @@ def list_memory_review_runs(store: ArchiveStore) -> list[dict[str, Any]]:
             continue
         files: list[dict[str, Any]] = []
         status = manifest.get("status", "unknown")
-        if status == "prepared":
+        if status == "prepared" and manifest.get("review_state") is not None:
+            status = "review_requires_inspection"
+        elif status == "prepared":
             try:
                 workspace = _review_workspace(manifest)
                 files = _read_review_files(workspace, manifest)
@@ -663,8 +666,16 @@ def list_memory_review_runs(store: ArchiveStore) -> list[dict[str, Any]]:
                 "conversation_count": len(manifest.get("source_conversations", [])),
                 "file_count": len(files),
                 "pending_count": sum(item["decision"] == "pending" for item in files),
-                "approved_count": sum(item["decision"] == "approved" for item in files),
-                "rejected_count": sum(item["decision"] == "rejected" for item in files),
+                "approved_count": (
+                    sum(item["decision"] == "approved" for item in files)
+                    if files
+                    else len(manifest.get("review_summary", {}).get("approved", []))
+                ),
+                "rejected_count": (
+                    sum(item["decision"] == "rejected" for item in files)
+                    if files
+                    else len(manifest.get("review_summary", {}).get("rejected", []))
+                ),
                 "files": [
                     {
                         "track": item["track"],
@@ -684,6 +695,8 @@ def get_memory_review_files(store: ArchiveStore, run_id: str) -> list[dict[str, 
     _, manifest = _review_manifest(store, run_id)
     if manifest.get("status") != "prepared":
         return []
+    if manifest.get("review_state") is not None:
+        raise ValueError("This memory review run is being committed or requires inspection.")
     return _read_review_files(_review_workspace(manifest), manifest)
 
 
@@ -698,8 +711,8 @@ def update_memory_review_file(
     if not isinstance(content, str) or len(content.encode("utf-8")) > 512_000:
         raise ValueError("Memory review content must be text no larger than 512 KB")
     manifest_path, manifest = _review_manifest(store, run_id)
-    if manifest.get("status") != "prepared":
-        raise ValueError("Only prepared memory runs can be edited")
+    if manifest.get("status") != "prepared" or manifest.get("review_state") is not None:
+        raise ValueError("Only prepared, uncommitted memory runs can be edited")
     workspace = _review_workspace(manifest)
     path = _review_file_path(workspace, track, name)
     _write_private(path, content)
@@ -721,8 +734,8 @@ def set_memory_review_decision(
     if decision not in {"approved", "rejected"}:
         raise ValueError("Memory review decision must be approved or rejected")
     manifest_path, manifest = _review_manifest(store, run_id)
-    if manifest.get("status") != "prepared":
-        raise ValueError("Only prepared memory runs can be reviewed")
+    if manifest.get("status") != "prepared" or manifest.get("review_state") is not None:
+        raise ValueError("Only prepared, uncommitted memory runs can be reviewed")
     workspace = _review_workspace(manifest)
     _review_file_path(workspace, track, name)
     decisions = manifest.setdefault("review_decisions", {})
