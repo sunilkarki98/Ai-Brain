@@ -260,6 +260,19 @@ async function selectMemoryRun(runId) {
 function renderMemoryWorkspace(data) {
   const root = $("#review-workspace");
   const run = state.memoryRuns.find(item => item.run_id === state.selectedRun);
+  if (run?.status === "committed") {
+    const summary = run.review_summary || {};
+    const committed = run.committed_files || [];
+    root.innerHTML = `
+      <div class="review-panel-head"><div><p class="eyebrow">COMPLETED MEMORY BATCH</p><h2>${esc(state.selectedRun)}</h2><div class="detail-meta">Committed ${esc(fmtDate(run.created_at))}</div></div><span class="mini-badge approved">Committed</span></div>
+      <div class="committed-list">${committed.map(file => `<div class="committed-item"><strong>${esc(file.track || "memory")} / ${esc(file.name || "memory file")}</strong><small>${esc(file.description || "Saved to the local MemU memory store.")}</small></div>`).join("") || '<div class="empty-state compact">MemU confirmed the commit. No file metadata was returned.</div>'}</div>
+      <div class="review-decision">${prettyNumber((summary.approved || []).length)} approved · ${prettyNumber((summary.rejected || []).length)} rejected. Rejected drafts remain in the private AI Brain data folder.</div>`;
+    return;
+  }
+  if (run?.status === "review_unavailable") {
+    root.innerHTML = '<div class="empty-state">This run is marked prepared, but its local review workspace is missing or could not be read. No commit is available from this dashboard.</div>';
+    return;
+  }
   if (!state.memoryFiles.length) {
     root.innerHTML = `<div class="review-panel-head"><div><p class="eyebrow">MEMORY BATCH</p><h2>${esc(state.selectedRun)}</h2><div class="detail-meta">Prepared ${esc(fmtDate(run?.created_at))}</div></div><span class="mini-badge pending">No drafts yet</span></div><div class="empty-state">No Markdown files have been generated in this run yet. Run the executor prompt returned by <code>aibrain memory prepare</code> in Hermes, then refresh this page.</div>`;
     return;
