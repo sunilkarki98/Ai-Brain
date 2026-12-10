@@ -166,12 +166,15 @@ def _run_checked(
     run: RunCommand,
     cwd: Path | None = None,
 ) -> subprocess.CompletedProcess[str]:
+    environment = os.environ.copy()
+    environment.setdefault("MEMU_TELEMETRY", "0")
     result = run(
         command,
         check=False,
         text=True,
         capture_output=True,
         cwd=str(cwd) if cwd else None,
+        env=environment,
     )
     if result.returncode != 0:
         raise RuntimeError(
