@@ -763,7 +763,7 @@ def commit_reviewed_memu_run(
     _doctor(which=which, run=run)
     manifest["review_state"] = "commit_in_progress"
     manifest["review_commit_started_at"] = _utc_now()
-    _write_private(manifest_path, json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n")
+    _write_private(manifest_path, json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
 
     rejected_root = _private_directory(manifest_path.parent / "rejected")
     try:
@@ -785,7 +785,7 @@ def commit_reviewed_memu_run(
             failed_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
             failed_manifest["review_state"] = "commit_requires_inspection"
             failed_manifest["review_failure_recorded_at"] = _utc_now()
-            _write_private(manifest_path, json.dumps(failed_manifest, ensure_ascii=False, indent=2) + "\\n")
+            _write_private(manifest_path, json.dumps(failed_manifest, ensure_ascii=False, indent=2) + "\n")
         except (OSError, ValueError):
             pass
         raise
@@ -797,6 +797,6 @@ def commit_reviewed_memu_run(
         "rejected": [f"{item['track']}/{item['name']}" for item in rejected],
     }
     committed_manifest["review_completed_at"] = _utc_now()
-    _write_private(manifest_path, json.dumps(committed_manifest, ensure_ascii=False, indent=2) + "\\n")
+    _write_private(manifest_path, json.dumps(committed_manifest, ensure_ascii=False, indent=2) + "\n")
     committed["review_summary"] = committed_manifest["review_summary"]
     return committed
