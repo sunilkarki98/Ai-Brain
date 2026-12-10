@@ -77,6 +77,15 @@ Source manifests remain under the AI Brain data directory after MemU removes its
 
 MemU's OpenAI-compatible embedding client can target a local Ollama server. A setup recipe uses `nomic-embed-text` through `http://localhost:11434/v1`; this keeps embedding calls on-device when Ollama is local. The embedding model is separate from the chat model Hermes uses to run memory-extraction jobs. AI Brain sets `MEMU_TELEMETRY=0` for its own MemU subprocesses by default. For later background Hermes hooks, set `[telemetry] enabled = false` in `~/.memu/config.toml`.
 
+## Avoid duplicate Hermes capture
+
+AI Brain offers two distinct ways to feed Hermes history into MemU-derived memory:
+
+1. The recommended, source-auditable route: `aibrain import-hermes` → `aibrain memory prepare` → run the printed job in Hermes → review → `aibrain memory commit`.
+2. The optional MemU-native automatic route: install the MemU Hermes `on_session_end` hook, which processes completed Hermes sessions directly.
+
+Do not enable both routes for the same Hermes sessions. They can process the same transcript twice and create duplicate or competing memory entries. Use the AI Brain route when you want source manifests and human review; choose the MemU-native hook only as a separate automatic-capture mode after validating its behavior and reversal on the local Hermes profile.
+
 ## MemU integration boundary
 
 MemU is installed through the optional memory extra and invoked through its official CLI. AI Brain does not vendor MemU source or access its internal database schema. The Hermes adapter is installed only after an explicit confirmation because it updates Hermes hook configuration and the managed SOUL.md section. Retrieval is delegated to the official MemU Hermes command. The memory extra is version-pinned because the upstream release is beta.
