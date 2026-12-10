@@ -17,8 +17,9 @@ Acceptance: repeated import does not duplicate content; changed exports preserve
 - [x] Verify installation of the pinned MemU beta Git tag and its Hermes CLI entry point in CI.
 - [ ] Perform a user-machine Hermes integration smoke test; keep the source database read-only.
 - [ ] Configure memory/embedding provider explicitly; no hidden cloud calls.
-- [ ] Import selected ChatGPT conversations into the same memory workflow.
-- [ ] Add source references and a human review step before memories become trusted.
+- [x] Add a source-aware ChatGPT-to-MemU preparation pipeline.
+- [x] Add source-reference requirements and an explicit reviewed-commit command.
+- [ ] Validate the end-to-end flow with a real, user-provided export and local MemU configuration.
 
 Acceptance: extracted memory records identify their supporting provider, conversation, and message; user edits and rejection are respected on later runs.
 
