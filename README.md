@@ -61,6 +61,17 @@ aibrain memory commit <run-id> --confirm
 
 To select exact archive records, repeat `--conversation-id`. For ChatGPT records, AI Brain uses the export's `current_node` ancestry where available so abandoned answer branches are not treated as accepted decisions. Hermes imports contain only active messages after compaction. Each job receives a private source manifest and instructions to cite the original message IDs. MemU is configured separately; AI Brain refuses cloud mode for this initial import path.
 
+## Local dashboard
+
+Install the optional web interface and start the local-only dashboard:
+
+```bash
+python -m pip install -e ".[web]"
+aibrain dashboard
+```
+
+Open [http://127.0.0.1:8765](http://127.0.0.1:8765). It supports local archive search, ChatGPT/Hermes import status, conversation detail, and per-file memory review. The server binds to loopback only. See [docs/dashboard.md](docs/dashboard.md) for setup and privacy boundaries.
+
 ## Connect Hermes through MCP
 
 Install the optional MCP tools and follow the [Hermes MCP setup guide](docs/mcp-hermes-setup.md):
