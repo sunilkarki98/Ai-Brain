@@ -83,6 +83,7 @@ async def client_session(tmp_path):
 async def test_mcp_server_exposes_only_read_tools(client_session: ClientSession):
     result = await client_session.list_tools()
     names = {tool.name for tool in result.tools}
+    assert all(tool.annotations and tool.annotations.readOnlyHint is True for tool in result.tools)
     assert names == {
         "search_conversations",
         "list_recent_conversations",
