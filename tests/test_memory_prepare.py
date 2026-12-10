@@ -356,7 +356,7 @@ def test_memu_database_config_is_read_from_local_toml_table(tmp_path, monkeypatc
     config = tmp_path / ".memu" / "config.toml"
     config.parent.mkdir()
     config.write_text(
-        'mode = "local"\\n[local]\\ndb = "/tmp/memu-local.sqlite3"\\n',
+        'mode = "local"\n[local]\ndb = "/tmp/memu-local.sqlite3"\n',
         encoding="utf-8",
     )
 
