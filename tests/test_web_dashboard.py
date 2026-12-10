@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 
 import pytest
+
+pytest.importorskip("fastapi")
 from fastapi.testclient import TestClient
 
 from aibrain.archive.chatgpt import parse_chatgpt_conversation
