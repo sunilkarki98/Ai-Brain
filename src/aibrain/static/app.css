@@ -406,3 +406,35 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 
 /* Keep provider badges readable at the same 12px floor. */
 .recent-source { font-size: 12px; }
+
+
+/* Second readability pass: make compact UI text comfortably readable. */
+body { font-size: 16px; line-height: 1.6; }
+.brand small, .nav-label, .eyebrow, .local-card strong, .local-card small,
+.sidebar-foot, .breadcrumb, .status-pill, .stat-label, .stat-note,
+.subhead, .button, .button-small, .panel-copy, .inline-feedback,
+.muted-label, .source-meta strong, .source-meta small, .source-count,
+.text-button, .recent-title, .recent-sub, .recent-date, .empty-state,
+.search-box input, .search-box kbd, .search-row select, .result-count,
+.result-title, .result-excerpt, .result-footer, .detail-placeholder p,
+.detail-meta, .message-head, .message-time, .source-id, .review-banner strong,
+.review-banner p, .run-card strong, .run-card small, .mini-badge,
+.review-file-button, .review-file-button small, .editor-label,
+.memory-source-box strong, .memory-source-link, .review-decision,
+.committed-item strong, .committed-item small, .app-footer,
+.modal > p:not(.eyebrow), .modal-note, .toast, .loading, .nav-count,
+.recent-source, .source-icon {
+  font-size: 14px !important;
+}
+.nav-item { font-size: 15px !important; }
+.button, .button-small, .text-button { font-size: 14px !important; }
+.subhead, .panel-copy, .empty-state, .detail-placeholder p,
+.review-banner p, .modal > p:not(.eyebrow) { line-height: 1.7; }
+.message-content { font-size: 16px !important; line-height: 1.85; }
+.memory-editor { font-size: 15px !important; line-height: 1.8; }
+.eyebrow { letter-spacing: .9px; }
+.editor-label { overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .nav-item { font-size: 14px !important; }
+  .stat-note, .recent-sub, .detail-meta { font-size: 14px !important; }
+}
