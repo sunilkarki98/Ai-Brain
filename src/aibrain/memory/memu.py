@@ -537,7 +537,15 @@ def commit_memu_run(
     }
 
 
-MEMORY_FILENAME_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}\.md$")
+def _valid_memory_filename(name: str) -> bool:
+    return (
+        isinstance(name, str)
+        and len(name) <= 180
+        and name.endswith(".md")
+        and name not in {".md", "..md"}
+        and not any(char in name for char in ("/", "\\", "\x00", ":"))
+    )
+
 
 
 def _review_manifest(store: ArchiveStore, run_id: str) -> tuple[Path, dict[str, Any]]:
@@ -567,7 +575,7 @@ def _review_workspace(manifest: dict[str, Any]) -> Path:
 
 
 def _review_file_path(workspace: Path, track: str, name: str) -> Path:
-    if track not in {"memory", "skill"} or not MEMORY_FILENAME_PATTERN.fullmatch(name):
+    if track not in {"memory", "skill"} or not _valid_memory_filename(name):
         raise ValueError("Invalid memory review file path")
     directory = workspace / track
     if directory.is_symlink():
