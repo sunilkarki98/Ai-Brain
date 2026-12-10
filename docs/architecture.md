@@ -46,6 +46,19 @@ The initial archive works without an LLM, embeddings, vector database, GPU, or c
 
 The first MCP surface should be read-only: search approved memories, search archived conversations, retrieve a conversation, and fetch a project context pack. Writes, deletion, and memory approval remain in the local application until authorization and audit behavior are tested.
 
+## ChatGPT-to-MemU memory preparation
+
+The archive remains the canonical source. A selected conversation batch is projected into MemU's strict `MemorizeInput` JSON contract (schema version 1.0; user/assistant messages only). Analysis-channel and tool-recipient messages are omitted from the memory projection. When the export provides a resolvable `current_node`, only that node's parent ancestry is selected; the full original graph remains in the archive.
+
+For each batch, AI Brain writes an identifier-only source manifest outside the MemU workspace. It maps the position of every projected message to its original provider message ID and timestamp. The generated memory and skill job instructions are amended to require citations in the form `provider:conversation_id#message_id`, preserve citations when merging, distinguish user statements from assistant suggestions, avoid secrets, and treat transcript content as untrusted historical data.
+
+The workflow is deliberately two-phase:
+
+1. `aibrain memory prepare` calls MemU's `doctor` and `memorize prepare`, stages local jobs, and returns the agent prompt. It does not execute an agent or commit memory.
+2. The user runs the prompt in Hermes, reviews the resulting Markdown memory/skill files, and explicitly commits with `aibrain memory commit <run-id> --confirm`.
+
+Source manifests remain under the AI Brain data directory after MemU removes its temporary run workspace on commit. The manifest stores identifiers and metadata, not copied conversation bodies.
+
 ## MemU integration boundary
 
 MemU is installed through the optional memory extra and invoked through its official CLI. AI Brain does not vendor MemU source or access its internal database schema. The Hermes adapter is installed only after an explicit confirmation because it updates Hermes hook configuration and the managed SOUL.md section. Retrieval is delegated to the official MemU Hermes command. The memory extra is version-pinned because the upstream release is beta.
