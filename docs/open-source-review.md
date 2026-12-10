@@ -1,0 +1,65 @@
+# Open-source module review
+
+Reviewed on 2026-12-10. This is an engineering assessment, not a legal opinion. Re-check upstream licenses and release notes before each dependency upgrade.
+
+## Selected: MemU
+
+Repository: https://github.com/NevaMind-AI/memU
+
+- License: Apache-2.0 (confirmed in LICENSE.txt and the README badge).
+- Current source declares version 3.0.0-beta.0 and Python 3.11+.
+- Includes host adapters for Hermes, Claude Code, Codex, Cursor, OpenClaw, Pi, and other supported environments.
+- The Hermes adapter reads the local state.db through a read-only SQLite connection, recognizes the supported session/message schema, and normalizes messages for the shared processing pipeline.
+- The Hermes integration can register an on-session-end hook and launch detached memory processing. Its installer writes managed instructions and hook configuration; this requires local user-machine installation and a verification/reversal path.
+- It provides a file-based memory workflow and a SQLite-backed memory service.
+
+Decision: use MemU as the preferred memory/extraction engine and reuse its maintained host integration rather than forking a private Hermes database reader. Treat its beta release status, embedding-provider requirements, default configuration, and hook behavior as explicit integration risks. Pin a verified version; do not silently upgrade.
+
+## Deferred: OpenAugi
+
+Repository: https://github.com/bitsofchris/openaugi
+
+- License: Apache-2.0.
+- Current project metadata declares version 0.4.3, Python 3.12+, and Alpha status.
+- Strong architecture: SQLite, FTS5, blocks and typed links, Markdown/Obsidian ingestion, query engine, and MCP interface.
+- Its primary ingestion path is a Markdown vault rather than native ChatGPT conversation exports.
+- Its database and query model would overlap with the archive and MemU memory store if both were made core dependencies.
+
+Decision: keep it as a reference and evaluate its graph retrieval later. Do not add a second knowledge database to the MVP.
+
+## Not embedded: Basic Memory
+
+Repository: https://github.com/basicmachines-co/basic-memory
+
+- License: AGPL-3.0.
+- Markdown-first knowledge graph and MCP approach is relevant.
+- Its copyleft/network-use obligations are not appropriate to introduce casually into this MIT-licensed project.
+
+Decision: do not copy or vendor its code. A separately installed MCP service could be evaluated later if a concrete need justifies it.
+
+## Reference only: Supermemory
+
+Repository: https://github.com/supermemoryai/supermemory
+
+- Repository metadata reports MIT licensing.
+- Its feature set includes memory extraction, retrieval, user profiles, MCP, and agent integrations.
+- The repository is a large TypeScript application and service stack, not a small isolated component.
+
+Decision: study its retrieval and user-profile ideas, but do not bring its full stack into the lightweight local MVP.
+
+## Not selected: MemBridge
+
+Repository: https://github.com/chinchoooo/membridge
+
+- Repository metadata reports MIT licensing.
+- Its stated goal—importing ChatGPT/Claude history into a local knowledge graph—is closely related.
+- At review time it had very little public adoption and no reason to trust it as a production dependency yet.
+
+Decision: use it as a research reference only. Revisit after reviewing its tests and release activity.
+
+## Integration rules
+
+- Prefer a pinned package or a clean adapter over copying large source folders.
+- Preserve upstream license and copyright notices whenever upstream code is copied.
+- Keep a third-party inventory with exact versions, source URLs, and license identifiers.
+- No personal exports, model keys, user memory files, or runtime databases may be checked into this repository.
