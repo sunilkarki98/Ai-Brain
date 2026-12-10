@@ -143,7 +143,7 @@ def test_dashboard_hermes_import_endpoint_reports_local_import(monkeypatch, tmp_
 
 
 def make_memory_review_run(tmp_path: Path, archive_path: Path):
-    run_id = "run-dashboard-test"
+    run_id = "run-dashboard_test"
     workspace = tmp_path / ".memu" / "developer" / "runs" / run_id
     (workspace / "memory").mkdir(parents=True)
     (workspace / "skill").mkdir(parents=True)
