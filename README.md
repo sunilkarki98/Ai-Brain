@@ -20,11 +20,28 @@ AI Brain is designed to collect conversations from AI tools, preserve the origin
 - [MemU](https://github.com/NevaMind-AI/memU) — optional, pinned memory engine with a maintained Hermes integration. Install the pinned upstream source extra with `python -m pip install -e ".[memory]"` (requires Git).
 - MCP — expose approved knowledge and searchable conversation context to other compatible AI clients.
 
-See the architecture, open-source review, and roadmap in the docs directory.
+See the architecture, open-source review, roadmap, and [local Ollama embeddings guide](docs/local-embeddings-ollama.md) in the docs directory.
+
+## Importing Hermes history
+
+The Hermes importer reads the active messages from the canonical local `state.db` using SQLite read-only mode. It ignores inactive compaction generations, system prompts, and reasoning sidecars; tool-call metadata is retained in the archive. Re-running the import is incremental and idempotent.
+
+```bash
+aibrain import-hermes
+```
+
+Select a specific Hermes profile database or one or more sessions:
+
+```bash
+aibrain import-hermes --source-db "$HOME/.hermes/profiles/coder/state.db"
+aibrain import-hermes --session-id <session-id>
+```
+
+The importer never writes to or migrates Hermes's database. The official [Hermes session storage guide](https://github.com/NousResearch/hermes-agent/blob/main/apps/docs/content/en/developer-guide/session-storage.md) documents the current schema and profile paths.
 
 ## First memory workflow
 
-After importing a ChatGPT export, preview the newest eligible conversations without sending any content to MemU:
+After importing ChatGPT and/or Hermes history, preview the newest eligible conversations without sending any content to MemU:
 
 ```bash
 aibrain memory prepare --dry-run
@@ -42,7 +59,7 @@ AI Brain calls MemU's local backend to prepare the jobs, then prints the executo
 aibrain memory commit <run-id> --confirm
 ```
 
-To select exact sessions, repeat `--conversation-id`. AI Brain uses the ChatGPT export's `current_node` ancestry where available so abandoned answer branches are not treated as accepted decisions. Each job receives a private source manifest and instructions to cite the original message IDs. MemU is configured separately; AI Brain refuses cloud mode for this initial import path.
+To select exact archive records, repeat `--conversation-id`. For ChatGPT records, AI Brain uses the export's `current_node` ancestry where available so abandoned answer branches are not treated as accepted decisions. Hermes imports contain only active messages after compaction. Each job receives a private source manifest and instructions to cite the original message IDs. MemU is configured separately; AI Brain refuses cloud mode for this initial import path.
 
 ## Privacy and safety
 
