@@ -61,6 +61,17 @@ aibrain memory commit <run-id> --confirm
 
 To select exact archive records, repeat `--conversation-id`. For ChatGPT records, AI Brain uses the export's `current_node` ancestry where available so abandoned answer branches are not treated as accepted decisions. Hermes imports contain only active messages after compaction. Each job receives a private source manifest and instructions to cite the original message IDs. MemU is configured separately; AI Brain refuses cloud mode for this initial import path.
 
+## Connect Hermes through MCP
+
+Install the optional MCP tools and follow the [Hermes MCP setup guide](docs/mcp-hermes-setup.md):
+
+```bash
+python -m pip install -e ".[mcp]"
+aibrain-mcp --help
+```
+
+AI Brain exposes four read-only tools. The MCP server opens the existing archive with SQLite read-only mode and does not expose raw export payloads or write operations.
+
 ## Privacy and safety
 
 **Do not put personal conversation exports, databases, API keys, tokens, or private memory files in this Git repository.** Runtime data belongs in a local data directory excluded from version control.
