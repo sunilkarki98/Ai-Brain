@@ -7,15 +7,15 @@
 - [x] Add ChatGPT export ZIP and conversations.json parsing.
 - [x] Preserve raw source versions in local SQLite.
 - [x] Add idempotent import and FTS5 search.
-- [ ] Run the automated test suite on a clean Ubuntu/Python 3.11+ environment.
+- [x] Run the automated test suite on clean GitHub-hosted Ubuntu runners (Python 3.11, 3.12, and 3.13).
 - [ ] Validate against a real, user-provided ChatGPT export without committing it.
 
 Acceptance: repeated import does not duplicate content; changed exports preserve previous raw versions; original conversation metadata and message-tree references remain recoverable.
 
 ## Milestone 2 — Shared memory
 
-- [ ] Verify the MemU beta package in a clean virtual environment.
-- [ ] Use MemU's maintained Hermes adapter and keep its source database read-only.
+- [x] Verify installation of the pinned MemU beta Git tag and its Hermes CLI entry point in CI.
+- [ ] Perform a user-machine Hermes integration smoke test; keep the source database read-only.
 - [ ] Configure memory/embedding provider explicitly; no hidden cloud calls.
 - [ ] Import selected ChatGPT conversations into the same memory workflow.
 - [ ] Add source references and a human review step before memories become trusted.
