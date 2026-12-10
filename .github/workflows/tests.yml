@@ -64,6 +64,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: Validate Linux desktop launcher scripts
+        run: bash -n scripts/install-desktop.sh scripts/launch-dashboard.sh scripts/stop-dashboard.sh
       - name: Install dashboard optional extra
         run: |
           python -m pip install --upgrade pip
