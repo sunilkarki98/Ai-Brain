@@ -537,7 +537,7 @@ def commit_memu_run(
     }
 
 
-MEMORY_FILENAME_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}\\.md$")
+MEMORY_FILENAME_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}\.md$")
 
 
 def _review_manifest(store: ArchiveStore, run_id: str) -> tuple[Path, dict[str, Any]]:
