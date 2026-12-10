@@ -11,6 +11,7 @@ Repository: https://github.com/NevaMind-AI/memU
 - The v3.0.0-beta.0 source release is not yet present on PyPI (CI confirmed PyPI only offered older 0.11.0 beta builds on 2026-12-10); AI Brain therefore pins the optional extra directly to the exact upstream Git tag instead of claiming that the package version is on PyPI.
 - Includes host adapters for Hermes, Claude Code, Codex, Cursor, OpenClaw, Pi, and other supported environments.
 - The Hermes adapter reads the local state.db through a read-only SQLite connection, recognizes the supported session/message schema, and normalizes messages for the shared processing pipeline.
+- AI Brain's separate archive importer follows Hermes's official documented store path and schema, opens it in read-only mode, filters `active=1` compaction generations, and excludes system prompts/reasoning sidecars. It does not vendor MemU's adapter source.
 - The Hermes integration can register an on-session-end hook and launch detached memory processing. Its installer writes managed instructions and hook configuration; this requires local user-machine installation and a verification/reversal path.
 - It provides a file-based memory workflow and a SQLite-backed memory service.
 
