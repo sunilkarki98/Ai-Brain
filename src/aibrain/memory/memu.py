@@ -689,7 +689,7 @@ def update_memory_review_file(
     decisions = manifest.setdefault("review_decisions", {})
     decisions.pop(f"{track}/{name}", None)
     manifest["review_updated_at"] = _utc_now()
-    _write_private(manifest_path, json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n")
+    _write_private(manifest_path, json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
     return {"run_id": run_id, "track": track, "name": name, "decision": "pending"}
 
 
@@ -711,7 +711,7 @@ def set_memory_review_decision(
     decisions = manifest.setdefault("review_decisions", {})
     decisions[f"{track}/{name}"] = decision
     manifest["review_updated_at"] = _utc_now()
-    _write_private(manifest_path, json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n")
+    _write_private(manifest_path, json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
     return {"run_id": run_id, "track": track, "name": name, "decision": decision}
 
 
@@ -751,6 +751,6 @@ def commit_reviewed_memu_run(
         "rejected": [f"{item['track']}/{item['name']}" for item in rejected],
     }
     manifest["review_completed_at"] = _utc_now()
-    _write_private(manifest_path, json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n")
+    _write_private(manifest_path, json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
     committed["review_summary"] = manifest["review_summary"]
     return committed
