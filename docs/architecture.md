@@ -24,6 +24,12 @@ The Hermes adapter resolves `HERMES_HOME/state.db` (or accepts an explicit sourc
 
 Hermes sessions are keyed by their native session IDs. Re-importing the same database does not duplicate messages; appended or updated sessions create a new raw source version. Named profiles can be imported with `--source-db`. The adapter is a manual/incremental import, not a background watcher.
 
+## Local dashboard
+
+The optional FastAPI/Uvicorn dashboard composes the existing archive API and MemU review helpers; it does not create a second conversation database. Its browser assets are packaged with the Python module. The process binds to loopback, uses a same-origin CSRF token and a strict Host allowlist, and provides local ChatGPT upload, read-only Hermes import, FTS5 conversation search, conversation detail, and source-aware MemU review.
+
+Memory review is per Markdown file in a prepared MemU run. The review manifest stores `pending` / `approved` / `rejected` decisions. Edits reset a file to pending. Commit is permitted only after all files are reviewed and at least one is approved; rejected files are preserved in the AI Brain sidecar archive and excluded from the MemU commit. Ambiguous/interrupted commits transition to a non-retryable inspection state to prevent duplicate memory writes.
+
 ## Source of truth
 
 - Original imported conversation objects are stored in the append-only source_versions table.
