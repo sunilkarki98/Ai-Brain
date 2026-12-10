@@ -271,3 +271,36 @@ def test_dashboard_blocks_commit_until_every_file_has_a_decision(tmp_path, monke
 
     assert response.status_code == 400
     assert "Review every generated file" in response.json()["detail"]
+
+def test_dashboard_prepares_memory_batch_without_executing_or_committing(monkeypatch, tmp_path):
+    client, token = client_for(tmp_path)
+
+    import aibrain.web as web
+
+    calls = []
+
+    def fake_prepare(store, *, limit):
+        calls.append(limit)
+        return {
+            "status": "prepared_not_executed",
+            "run_id": "run-dashboard_prepare",
+            "conversation_count": 3,
+            "executor_prompt": "Review the staged jobs and create draft memory files.",
+            "note": "No agent was launched and no memory was committed.",
+        }
+
+    monkeypatch.setattr(web, "prepare_memu_run", fake_prepare)
+    response = client.post(
+        "/api/memory/prepare?limit=99",
+        json={},
+        headers={"X-CSRF-Token": token},
+    )
+
+    assert response.status_code == 200
+    assert calls == [10]
+    assert response.json()["status"] == "prepared_not_executed"
+    assert response.json()["run_id"] == "run-dashboard_prepare"
+    assert response.json()["conversation_count"] == 3
+    assert "executor_prompt" in response.json()
+    assert "not committed" in response.json()["note"]
+
