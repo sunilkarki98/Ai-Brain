@@ -41,21 +41,19 @@ The importer never writes to or migrates Hermes's database. The official [Hermes
 
 ## First memory workflow
 
-After importing ChatGPT and/or Hermes history, preview the newest eligible conversations without sending any content to MemU:
+The intended workflow is dashboard-first:
+
+1. Import a ChatGPT export or read the local Hermes history from the Overview page.
+2. Open **Memory review** and choose **Prepare memories**.
+3. Copy the generated executor prompt into Hermes. AI Brain prepares source-linked jobs but does not launch an agent or run an LLM on its own.
+4. Return to **Memory review**, inspect the generated files and their source conversations, edit or reject drafts, and approve only what should become long-term memory.
+5. Commit only after every draft has an explicit review decision.
+
+The CLI remains available for advanced use:
 
 ```bash
 aibrain memory prepare --dry-run
-```
-
-Prepare a batch of up to ten sessions:
-
-```bash
 aibrain memory prepare --limit 10
-```
-
-AI Brain calls MemU's local backend to prepare the jobs, then prints the executor prompt and the memory review directory. It does not start Hermes, call an LLM, or commit memory automatically. Run the printed prompt in a Hermes session. For per-file editing and approval, open the local dashboard's Memory review page; the CLI commit remains available for users who review files manually:
-
-```bash
 aibrain memory commit <run-id> --confirm
 ```
 
