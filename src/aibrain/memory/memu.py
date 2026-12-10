@@ -636,13 +636,17 @@ def list_memory_review_runs(store: ArchiveStore) -> list[dict[str, Any]]:
         if manifest.get("run_id") != directory.name:
             continue
         files: list[dict[str, Any]] = []
-        if manifest.get("status") == "prepared":
-            workspace = _review_workspace(manifest)
-            files = _read_review_files(workspace, manifest)
+        status = manifest.get("status", "unknown")
+        if status == "prepared":
+            try:
+                workspace = _review_workspace(manifest)
+                files = _read_review_files(workspace, manifest)
+            except (OSError, ValueError):
+                status = "review_unavailable"
         results.append(
             {
                 "run_id": directory.name,
-                "status": manifest.get("status", "unknown"),
+                "status": status,
                 "created_at": manifest.get("created_at"),
                 "conversation_count": len(manifest.get("source_conversations", [])),
                 "file_count": len(files),
@@ -658,6 +662,7 @@ def list_memory_review_runs(store: ArchiveStore) -> list[dict[str, Any]]:
                     for item in files
                 ],
                 "committed_files": manifest.get("committed_files", []),
+                "review_summary": manifest.get("review_summary", {}),
             }
         )
     return results
