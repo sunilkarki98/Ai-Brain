@@ -82,7 +82,7 @@ Repository: https://github.com/chinchoooo/membridge
 - FalkorDB is optional at runtime: the project documents a degraded SQLite mode with the same retrieval answers but without graph UI. This is the appropriate initial mode for an 8 GB laptop; do not install/run another Docker graph service by default.
 - Rule-only extraction is intentionally conservative and has low recall on casual conversations. The upstream evaluation says local `phi3` extraction is slow on CPU; hosted extraction is opt-in and redacted, but may incur cost and sends data to a provider.
 
-Decision: MemBridge is currently the closest integrated upstream foundation for the product goal. Do not install it over the existing archive or migrate personal data yet. First validate its synthetic demo and test suite, pin an exact commit, and audit the import, privacy, backup, and MCP paths. If adopted, port AI Brain's existing Hermes read-only/incremental importer, add a browser file-upload path and a dashboard-driven extraction workflow, and preserve a single local dashboard. Keep FalkorDB and local embeddings optional. Avoid running MemU and MemBridge extraction over the same conversations until a single memory pipeline is selected.
+Decision: do **not** replace AI Brain wholesale with MemBridge at this stage. It is the closest feature-complete reference, but it adds a large retrieval/graph stack (including numpy, NetworkX, cryptography, MCP SDK 2.x and optional FalkorDB), has limited independent adoption, and has not been validated on this user's real data or 8 GB laptop. Its own evaluation reports low recall from deterministic extraction on casual conversations and slow CPU LLM extraction. Keep it as a source of design ideas for provenance, temporal facts, consent controls and retrieval evaluation. Reconsider adoption only after a synthetic demo, dependency/resource check, and test-suite run on the target machine. Do not import personal data into it or run its extraction alongside MemU meanwhile.
 
 ## Not selected as the complete foundation: OpenSelf
 
@@ -93,7 +93,7 @@ Repository: https://github.com/Open-Self/Open-Self
 - Its current importer supports Markdown/MDX, text, WhatsApp, Telegram, and OpenSelf context exports. It does not natively archive ChatGPT export ZIPs or import Hermes `state.db`.
 - It is therefore a strong memory-vault reference, but not a complete replacement for AI Brain's ChatGPT/Hermes conversation archive.
 
-Decision: reuse its context-policy, provenance, and review concepts where useful; do not adopt it as the sole application foundation unless native conversation archive adapters are added.
+Decision: do not adopt it as the sole application foundation: it does not currently satisfy the required native ChatGPT ZIP and Hermes state.db archive paths. Reuse its context-policy, provenance, proposal-review, audit and backup ideas where useful.
 
 ## Other archive references
 
