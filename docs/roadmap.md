@@ -7,16 +7,18 @@
 - [x] Add ChatGPT export ZIP and conversations.json parsing.
 - [x] Preserve raw source versions in local SQLite.
 - [x] Add idempotent import and FTS5 search.
+- [x] Add a read-only Hermes state.db importer with active-generation filtering.
 - [x] Run the automated test suite on clean GitHub-hosted Ubuntu runners (Python 3.11, 3.12, and 3.13).
-- [ ] Validate against a real, user-provided ChatGPT export without committing it.
+- [ ] Validate against a real, user-provided ChatGPT export and Hermes state.db without committing either source file.
 
 Acceptance: repeated import does not duplicate content; changed exports preserve previous raw versions; original conversation metadata and message-tree references remain recoverable.
 
 ## Milestone 2 — Shared memory
 
 - [x] Verify installation of the pinned MemU beta Git tag and its Hermes CLI entry point in CI.
-- [ ] Perform a user-machine Hermes integration smoke test; keep the source database read-only.
-- [ ] Configure memory/embedding provider explicitly; no hidden cloud calls.
+- [ ] Perform a user-machine Hermes MemU-hook integration smoke test; keep the source database read-only.
+- [x] Add a documented local Ollama embedding configuration and disable telemetry for AI Brain-managed MemU subprocesses.
+- [ ] Validate local embedding quality with English and Nepali/Romanized Nepali queries.
 - [x] Add a source-aware ChatGPT-to-MemU preparation pipeline.
 - [x] Add source-reference requirements and an explicit reviewed-commit command.
 - [ ] Validate the end-to-end flow with a real, user-provided export and local MemU configuration.
