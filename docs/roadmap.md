@@ -29,13 +29,14 @@ Acceptance: extracted memory records identify their supporting provider, convers
 
 - [x] Add a small loopback-only dashboard for archive browsing, search, memory review, and source inspection.
 - [x] Add local source/import status and dashboard import actions.
+- [x] Add a dashboard action to prepare source-linked memory batches and copy the executor prompt into Hermes.
 - [ ] Verify the dashboard on the user's laptop with a real ChatGPT export and Hermes database.
 - [x] Add read-only MCP tools for source-backed conversation search and archive inspection.
 - [x] Test the MCP server with the official Python SDK's in-memory client/server transport in CI.
 - [ ] Connect the local server to the user's Hermes installation and verify a real session.
 - [ ] Add approved-memory retrieval to MCP after the memory review workflow has been exercised end-to-end.
 
-Acceptance: the user can search old work and an MCP-compatible agent can retrieve approved context without sending the entire archive into every prompt.
+Acceptance: the user can import conversations, prepare memory drafts, review/approve them, and search old work from the dashboard without routine terminal commands. An MCP-compatible agent can retrieve approved context without sending the entire archive into every prompt.
 
 ## Milestone 4 — Additional capture
 
