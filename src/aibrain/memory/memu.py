@@ -76,6 +76,9 @@ def _memu_mode() -> str:
         if not config_path.is_file():
             config_path = legacy_path
 
+    if not config_path.is_file() and legacy_path.is_file():
+        config_path = legacy_path
+
     if config_path.is_file():
         if config_path.suffix.lower() == ".toml":
             with config_path.open("rb") as stream:
@@ -351,14 +354,20 @@ def prepare_memu_run(
     }
     _write_private(manifest_path, json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
 
-    for index, source in enumerate(sources, start=1):
-        job_path = workspace / "jobs" / f"{index}.txt"
-        if not job_path.is_file():
-            raise FileNotFoundError(f"MemU memory job was not found: {job_path.name}")
-        _append_job_safety(job_path)
-        _append_memory_provenance(job_path, source, manifest_path)
-
     session_count = len(sources)
+    for index in range(1, 2 * session_count + 2):
+        job_path = workspace / "jobs" / f"{index}.txt"
+        if job_path.is_file():
+            _append_job_safety(job_path)
+
+    for index, source in enumerate(sources, start=1):
+        memory_job = workspace / "jobs" / f"{index}.txt"
+        skill_job = workspace / "jobs" / f"{session_count + index}.txt"
+        if not memory_job.is_file() or not skill_job.is_file():
+            raise FileNotFoundError(f"MemU memory or skill job for session {index} was not found")
+        _append_memory_provenance(memory_job, source, manifest_path)
+        _append_memory_provenance(skill_job, source, manifest_path)
+
     all_jobs = [
         str(workspace / "jobs" / f"{index}.txt")
         for index in range(1, 2 * session_count + 2)
