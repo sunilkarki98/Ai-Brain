@@ -75,7 +75,7 @@ def parse_chatgpt_conversation(raw: dict[str, Any]) -> ArchivedConversation:
     if not isinstance(mapping, dict):
         raise ValueError(f"Conversation {conversation_id} has no valid message mapping")
 
-    nodes: list[tuple[float, int, str, dict[str, Any], dict[str, Any]]] = []
+    nodes: list[tuple[float | None, int, str, dict[str, Any], dict[str, Any]]] = []
     for index, (node_id, node) in enumerate(mapping.items()):
         if not isinstance(node, dict):
             continue
@@ -83,10 +83,11 @@ def parse_chatgpt_conversation(raw: dict[str, Any]) -> ArchivedConversation:
         if not isinstance(message, dict):
             continue
         timestamp_value = message.get("create_time")
-        sort_time = timestamp_value if isinstance(timestamp_value, (int, float)) and not isinstance(timestamp_value, bool) else float(index)
-        nodes.append((float(sort_time), index, str(node_id), node, message))
+        sort_time = float(timestamp_value) if isinstance(timestamp_value, (int, float)) and not isinstance(timestamp_value, bool) else None
+        nodes.append((sort_time, index, str(node_id), node, message))
 
-    nodes.sort(key=lambda item: (item[0], item[1]))
+    if all(item[0] is not None for item in nodes):
+        nodes.sort(key=lambda item: (item[0], item[1]))
     messages: list[ArchivedMessage] = []
     for sequence, (_, _, node_id, node, message) in enumerate(nodes):
         author = message.get("author") if isinstance(message.get("author"), dict) else {}
