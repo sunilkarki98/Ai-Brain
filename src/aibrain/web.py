@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
@@ -75,7 +75,12 @@ def create_app(database_path: str | Path | None = None) -> FastAPI:
             origin = request.headers.get("origin")
             if origin:
                 parsed = urlsplit(origin)
-                if parsed.scheme != "http" or parsed.hostname != host:
+                expected_host = request.headers.get("host", "").lower()
+                if (
+                    parsed.scheme != "http"
+                    or parsed.hostname != host
+                    or parsed.netloc.lower() != expected_host
+                ):
                     return JSONResponse({"detail": "Cross-origin requests are not allowed."}, status_code=403)
             cookie_token = request.cookies.get("csrf_token", "")
             header_token = request.headers.get("x-csrf-token", "")
@@ -90,17 +95,6 @@ def create_app(database_path: str | Path | None = None) -> FastAPI:
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["Cache-Control"] = "no-store"
-        if request.url.path == "/" and request.method == "GET":
-            token = secrets.token_urlsafe(32)
-            response.set_cookie(
-                "csrf_token",
-                token,
-                httponly=False,
-                secure=False,
-                samesite="strict",
-                path="/",
-                max_age=60 * 60 * 8,
-            )
         return response
 
     @app.get("/", include_in_schema=False)
@@ -108,7 +102,23 @@ def create_app(database_path: str | Path | None = None) -> FastAPI:
         page = STATIC_DIR / "index.html"
         if not page.is_file():
             raise HTTPException(status_code=500, detail="Dashboard assets are missing.")
-        return FileResponse(page, media_type="text/html")
+        token = secrets.token_urlsafe(32)
+        html = page.read_text(encoding="utf-8").replace(
+            '<meta name="csrf-token" content="">',
+            f'<meta name="csrf-token" content="{token}">',
+            1,
+        )
+        response = HTMLResponse(html)
+        response.set_cookie(
+            "csrf_token",
+            token,
+            httponly=True,
+            secure=False,
+            samesite="strict",
+            path="/",
+            max_age=60 * 60 * 8,
+        )
+        return response
 
     @app.get("/static/{asset}", include_in_schema=False)
     async def dashboard_asset(asset: str):
