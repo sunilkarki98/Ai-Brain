@@ -225,10 +225,48 @@ async function loadMemoryRuns() {
     $("#memory-runs").innerHTML = `<div class="empty-state compact">${esc(error.message)}</div>`;
   }
 }
+async function prepareMemoryBatch() {
+  const button = $("#prepare-memory");
+  if (!button || button.disabled) return;
+  button.disabled = true;
+  button.textContent = "Preparing…";
+  try {
+    const result = await api("/api/memory/prepare?limit=5", { method: "POST", body: "{}" });
+    await loadMemoryRuns();
+    const prompt = typeof result.executor_prompt === "string" ? result.executor_prompt : "";
+    const workspace = $("#review-workspace");
+    if (prompt) {
+      workspace.innerHTML = `
+        <div class="review-panel-head"><div><p class="eyebrow">NEXT STEP · HERMES</p><h2>Memory batch prepared</h2><div class="detail-meta">${prettyNumber(result.conversation_count || 0)} source conversations · ${esc(result.run_id || "")}</div></div><span class="mini-badge pending">Not executed</span></div>
+        <p class="panel-copy">The source-linked jobs are ready. Copy this prompt into Hermes to generate draft memory files. AI Brain has not executed an agent or saved any memories.</p>
+        <textarea id="memory-executor-prompt" class="memory-editor" readonly rows="12">${esc(prompt)}</textarea>
+        <div class="editor-actions"><button id="copy-memory-prompt" class="button button-primary button-small">Copy prompt for Hermes</button></div>
+      `;
+      $("#copy-memory-prompt").addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(prompt);
+          toast("Prompt copied. Paste it into Hermes to continue.");
+        } catch {
+          $("#memory-executor-prompt").focus();
+          $("#memory-executor-prompt").select();
+          toast("Select and copy the prompt, then paste it into Hermes.");
+        }
+      });
+    } else {
+      workspace.innerHTML = '<div class="empty-state">The batch was prepared, but MemU did not return an executor prompt. Check the local MemU run before continuing.</div>';
+    }
+    toast("Memory batch prepared. Nothing has been executed or committed.");
+  } catch (error) {
+    toast(error.message, "error");
+  } finally {
+    button.disabled = false;
+    button.textContent = "Prepare memories";
+  }
+}
 function renderMemoryRuns() {
   const root = $("#memory-runs");
   if (!state.memoryRuns.length) {
-    root.innerHTML = '<div class="empty-state compact">No memory runs found. Prepare a batch with <code>aibrain memory prepare</code>, then run its executor prompt in Hermes.</div>';
+    root.innerHTML = '<div class="empty-state compact">No memory drafts yet. Import ChatGPT or Hermes conversations, then choose Prepare memories.</div>';
     return;
   }
   root.innerHTML = state.memoryRuns.map(run => {
@@ -367,6 +405,7 @@ function bindEvents() {
   });
   $("#hermes-import").addEventListener("click", () => runImport("hermes"));
   $("#hermes-import-modal").addEventListener("click", () => { closeImportModal(); runImport("hermes"); });
+  $("#prepare-memory").addEventListener("click", prepareMemoryBatch);
   $("#refresh-button").addEventListener("click", async () => {
     await loadOverview();
     if (state.view === "conversations") await loadConversations();
