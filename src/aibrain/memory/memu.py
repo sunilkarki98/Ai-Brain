@@ -535,3 +535,222 @@ def commit_memu_run(
         "committed_files": manifest["committed_files"],
         "note": "The source manifest remains in the AI Brain data directory for later provenance lookup.",
     }
+
+
+MEMORY_FILENAME_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}\\.md$")
+
+
+def _review_manifest(store: ArchiveStore, run_id: str) -> tuple[Path, dict[str, Any]]:
+    manifest_path = _manifest_location(store, run_id)
+    if not manifest_path.is_file() or manifest_path.is_symlink():
+        raise FileNotFoundError(f"AI Brain memory review run not found: {run_id}")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if manifest.get("run_id") != run_id:
+        raise ValueError("Memory review manifest run ID does not match its directory")
+    return manifest_path, manifest
+
+
+def _review_workspace(manifest: dict[str, Any]) -> Path:
+    workspace_text = manifest.get("memu_workspace")
+    if not isinstance(workspace_text, str) or not workspace_text:
+        raise ValueError("Memory review manifest has no MemU workspace")
+    workspace = Path(workspace_text).expanduser()
+    if workspace.is_symlink():
+        raise ValueError("Refusing a symlinked MemU review workspace")
+    resolved = workspace.resolve()
+    expected_root = (Path.home() / ".memu" / "developer" / "runs").resolve()
+    if not resolved.is_relative_to(expected_root) or resolved == expected_root:
+        raise ValueError("MemU review workspace is outside the expected private runs directory")
+    if not resolved.is_dir():
+        raise FileNotFoundError("MemU review workspace no longer exists")
+    return resolved
+
+
+def _review_file_path(workspace: Path, track: str, name: str) -> Path:
+    if track not in {"memory", "skill"} or not MEMORY_FILENAME_PATTERN.fullmatch(name):
+        raise ValueError("Invalid memory review file path")
+    directory = workspace / track
+    if directory.is_symlink():
+        raise ValueError("Refusing a symlinked memory review directory")
+    path = directory / name
+    if path.is_symlink() or not path.is_file():
+        raise FileNotFoundError(f"Memory review file not found: {track}/{name}")
+    resolved = path.resolve()
+    if not resolved.is_relative_to(directory.resolve()):
+        raise ValueError("Memory review file escapes its expected directory")
+    if path.stat().st_size > 512_000:
+        raise ValueError("Memory review file exceeds the 512 KB safety limit")
+    return path
+
+
+def _read_review_files(workspace: Path, manifest: dict[str, Any]) -> list[dict[str, Any]]:
+    decisions = manifest.get("review_decisions")
+    if not isinstance(decisions, dict):
+        decisions = {}
+    sources = manifest.get("source_conversations", [])
+    result: list[dict[str, Any]] = []
+    for track in ("memory", "skill"):
+        directory = workspace / track
+        if directory.is_symlink():
+            raise ValueError(f"Refusing symlinked MemU {track} directory")
+        if not directory.is_dir():
+            continue
+        for path in sorted(directory.iterdir(), key=lambda item: item.name.casefold()):
+            if path.is_symlink():
+                raise ValueError(f"Refusing symlink in MemU {track} directory")
+            if not path.is_file() or path.suffix.lower() != ".md":
+                continue
+            _review_file_path(workspace, track, path.name)
+            key = f"{track}/{path.name}"
+            result.append(
+                {
+                    "track": track,
+                    "name": path.name,
+                    "content": path.read_text(encoding="utf-8"),
+                    "decision": decisions.get(key, "pending"),
+                    "source_conversations": sources,
+                    "updated_at": datetime.fromtimestamp(path.stat().st_mtime, UTC).isoformat(),
+                }
+            )
+    return result
+
+
+def list_memory_review_runs(store: ArchiveStore) -> list[dict[str, Any]]:
+    """List AI Brain-managed MemU review runs without reading conversation bodies."""
+    root = store.path.expanduser().resolve().parent / "memu-runs"
+    if not root.exists():
+        return []
+    if root.is_symlink() or not root.is_dir():
+        raise ValueError("AI Brain memory run directory is not a safe directory")
+
+    results: list[dict[str, Any]] = []
+    for directory in sorted(root.iterdir(), key=lambda item: item.name, reverse=True):
+        if directory.is_symlink() or not directory.is_dir():
+            continue
+        if not RUN_ID_PATTERN.fullmatch(directory.name):
+            continue
+        manifest_path = directory / "sources.json"
+        if manifest_path.is_symlink() or not manifest_path.is_file():
+            continue
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if manifest.get("run_id") != directory.name:
+            continue
+        files: list[dict[str, Any]] = []
+        if manifest.get("status") == "prepared":
+            workspace = _review_workspace(manifest)
+            files = _read_review_files(workspace, manifest)
+        results.append(
+            {
+                "run_id": directory.name,
+                "status": manifest.get("status", "unknown"),
+                "created_at": manifest.get("created_at"),
+                "conversation_count": len(manifest.get("source_conversations", [])),
+                "file_count": len(files),
+                "pending_count": sum(item["decision"] == "pending" for item in files),
+                "approved_count": sum(item["decision"] == "approved" for item in files),
+                "rejected_count": sum(item["decision"] == "rejected" for item in files),
+                "files": [
+                    {
+                        "track": item["track"],
+                        "name": item["name"],
+                        "decision": item["decision"],
+                    }
+                    for item in files
+                ],
+                "committed_files": manifest.get("committed_files", []),
+            }
+        )
+    return results
+
+
+def get_memory_review_files(store: ArchiveStore, run_id: str) -> list[dict[str, Any]]:
+    _, manifest = _review_manifest(store, run_id)
+    if manifest.get("status") != "prepared":
+        return []
+    return _read_review_files(_review_workspace(manifest), manifest)
+
+
+def update_memory_review_file(
+    store: ArchiveStore,
+    run_id: str,
+    track: str,
+    name: str,
+    content: str,
+) -> dict[str, Any]:
+    """Edit a staged Markdown memory file; editing resets its decision to pending."""
+    if not isinstance(content, str) or len(content.encode("utf-8")) > 512_000:
+        raise ValueError("Memory review content must be text no larger than 512 KB")
+    manifest_path, manifest = _review_manifest(store, run_id)
+    if manifest.get("status") != "prepared":
+        raise ValueError("Only prepared memory runs can be edited")
+    workspace = _review_workspace(manifest)
+    path = _review_file_path(workspace, track, name)
+    _write_private(path, content)
+    decisions = manifest.setdefault("review_decisions", {})
+    decisions.pop(f"{track}/{name}", None)
+    manifest["review_updated_at"] = _utc_now()
+    _write_private(manifest_path, json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n")
+    return {"run_id": run_id, "track": track, "name": name, "decision": "pending"}
+
+
+def set_memory_review_decision(
+    store: ArchiveStore,
+    run_id: str,
+    track: str,
+    name: str,
+    decision: str,
+) -> dict[str, Any]:
+    """Record an explicit approve/reject decision for one staged Markdown file."""
+    if decision not in {"approved", "rejected"}:
+        raise ValueError("Memory review decision must be approved or rejected")
+    manifest_path, manifest = _review_manifest(store, run_id)
+    if manifest.get("status") != "prepared":
+        raise ValueError("Only prepared memory runs can be reviewed")
+    workspace = _review_workspace(manifest)
+    _review_file_path(workspace, track, name)
+    decisions = manifest.setdefault("review_decisions", {})
+    decisions[f"{track}/{name}"] = decision
+    manifest["review_updated_at"] = _utc_now()
+    _write_private(manifest_path, json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n")
+    return {"run_id": run_id, "track": track, "name": name, "decision": decision}
+
+
+def commit_reviewed_memu_run(
+    store: ArchiveStore,
+    run_id: str,
+    *,
+    which: WhichCommand = shutil.which,
+    run: RunCommand = subprocess.run,
+) -> dict[str, Any]:
+    """Commit only explicitly approved files after every generated file is reviewed."""
+    manifest_path, manifest = _review_manifest(store, run_id)
+    if manifest.get("status") != "prepared":
+        raise ValueError(f"Memory run is not awaiting review (status={manifest.get('status')!r})")
+    workspace = _review_workspace(manifest)
+    files = _read_review_files(workspace, manifest)
+    if not files:
+        raise ValueError("No memory or skill Markdown files are available to review yet")
+    pending = [f"{item['track']}/{item['name']}" for item in files if item["decision"] == "pending"]
+    if pending:
+        raise ValueError("Review every generated file before committing: " + ", ".join(pending))
+    approved = [item for item in files if item["decision"] == "approved"]
+    rejected = [item for item in files if item["decision"] == "rejected"]
+    if not approved:
+        raise ValueError("No files were approved. Revisit the rejected files or leave this run uncommitted.")
+
+    rejected_root = _private_directory(manifest_path.parent / "rejected")
+    for item in rejected:
+        source_path = _review_file_path(workspace, item["track"], item["name"])
+        destination = rejected_root / item["track"] / item["name"]
+        _write_private(destination, item["content"])
+        source_path.unlink()
+
+    committed = commit_memu_run(store, run_id, which=which, run=run)
+    manifest["review_summary"] = {
+        "approved": [f"{item['track']}/{item['name']}" for item in approved],
+        "rejected": [f"{item['track']}/{item['name']}" for item in rejected],
+    }
+    manifest["review_completed_at"] = _utc_now()
+    _write_private(manifest_path, json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n")
+    committed["review_summary"] = manifest["review_summary"]
+    return committed
