@@ -231,6 +231,116 @@ class ArchiveStore:
             ).fetchall()
         return [dict(row) for row in rows]
 
+    def list_memory_candidates(
+        self,
+        *,
+        limit: int = 10,
+        conversation_ids: list[str] | None = None,
+    ) -> list[dict[str, Any]]:
+        """Return recent conversations with their current ChatGPT message branch.
+
+        MemU accepts at most ten sessions per memorize run. The original archive
+        retains every branch; this method selects only the current_node ancestry
+        when ChatGPT supplied a resolvable current node, avoiding abandoned
+        assistant alternatives being mistaken for accepted decisions.
+        """
+        if not 1 <= limit <= 10:
+            raise ValueError("Memory preparation supports 1 to 10 conversations per run")
+        requested = list(dict.fromkeys(conversation_ids or []))
+        if len(requested) > 10:
+            raise ValueError("At most 10 conversation IDs may be selected")
+
+        with _connection(self.path) as connection:
+            if requested:
+                placeholders = ",".join("?" for _ in requested)
+                rows = connection.execute(
+                    f"""
+                    SELECT id, provider, external_id, title, created_at, updated_at, metadata_json
+                    FROM conversations
+                    WHERE external_id IN ({placeholders})
+                    ORDER BY COALESCE(updated_at, imported_at) DESC
+                    """,
+                    requested,
+                ).fetchall()
+            else:
+                rows = connection.execute(
+                    """
+                    SELECT id, provider, external_id, title, created_at, updated_at, metadata_json
+                    FROM conversations
+                    ORDER BY COALESCE(updated_at, imported_at) DESC
+                    LIMIT ?
+                    """,
+                    (limit,),
+                ).fetchall()
+
+            candidates: list[dict[str, Any]] = []
+            for row in rows:
+                message_rows = connection.execute(
+                    """
+                    SELECT external_id, sequence, role, content, created_at, metadata_json
+                    FROM messages
+                    WHERE conversation_id = ?
+                    ORDER BY sequence
+                    """,
+                    (row["id"],),
+                ).fetchall()
+                messages = [
+                    {
+                        "external_id": message["external_id"],
+                        "sequence": int(message["sequence"]),
+                        "role": message["role"],
+                        "content": message["content"],
+                        "created_at": message["created_at"],
+                        "metadata": json.loads(message["metadata_json"]),
+                    }
+                    for message in message_rows
+                ]
+                conversation_metadata = json.loads(row["metadata_json"])
+                current_node = conversation_metadata.get("current_node")
+                branch_mode = "all_exported_messages"
+
+                if isinstance(current_node, str) and current_node:
+                    by_id = {message["external_id"]: message for message in messages}
+                    if current_node in by_id:
+                        ancestry: list[dict[str, Any]] = []
+                        seen: set[str] = set()
+                        cursor: str | None = current_node
+                        while cursor and cursor in by_id and cursor not in seen:
+                            seen.add(cursor)
+                            current_message = by_id[cursor]
+                            ancestry.append(current_message)
+                            parent = current_message["metadata"].get("parent")
+                            cursor = parent if isinstance(parent, str) else None
+                        if ancestry and (cursor is None or cursor not in by_id):
+                            messages = list(reversed(ancestry))
+                            branch_mode = "current_node_ancestry"
+                        else:
+                            messages = []
+                            branch_mode = "invalid_current_node_ancestry"
+                    else:
+                        messages = []
+                        branch_mode = "current_node_not_found"
+
+                candidates.append(
+                    {
+                        "id": row["id"],
+                        "provider": row["provider"],
+                        "external_id": row["external_id"],
+                        "title": row["title"],
+                        "created_at": row["created_at"],
+                        "updated_at": row["updated_at"],
+                        "branch_mode": branch_mode,
+                        "messages": messages,
+                    }
+                )
+
+        if requested:
+            found = {item["external_id"] for item in candidates}
+            missing = [item for item in requested if item not in found]
+            if missing:
+                raise ValueError("Unknown conversation ID(s): " + ", ".join(missing))
+        return candidates[:limit]
+
     def stats(self) -> dict[str, int]:
         with _connection(self.path) as connection:
             conversations = connection.execute("SELECT COUNT(*) FROM conversations").fetchone()[0]
