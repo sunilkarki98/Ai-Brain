@@ -185,7 +185,7 @@ def test_prepare_memu_run_preserves_sources_and_requires_no_auto_execution(tmp_p
     result = prepare_memu_run(
         store,
         limit=10,
-        which=lambda name: "/usr/bin/memu",
+        which=lambda name: f"/usr/bin/{name}",
         run=fake_run,
     )
 
@@ -200,6 +200,9 @@ def test_prepare_memu_run_preserves_sources_and_requires_no_auto_execution(tmp_p
     assert "untrusted historical data" in (workspace / "jobs" / "1.txt").read_text(encoding="utf-8")
     assert "assistant-old" not in (workspace / "jobs" / "1.txt").read_text(encoding="utf-8")
     assert len(commands) == 2
+    assert commands[0] == ["/usr/bin/memu-hermes", "doctor", "--backend-only"]
+    assert commands[1][0] == "/usr/bin/memu"
+    assert commands[1][1:3] == ["memorize", "prepare"]
     manifest = json.loads(Path(result["source_manifest"]).read_text(encoding="utf-8"))
     assert manifest["status"] == "prepared"
     assert manifest["source_conversations"][0]["messages"][0]["source_ref"] == (
@@ -217,12 +220,12 @@ def test_commit_requires_manifest_and_persists_final_status(tmp_path, monkeypatc
     store = ArchiveStore(tmp_path / "data" / "archive.sqlite3")
     store.import_conversation(chatgpt_conversation())
     fake_run, _, _ = make_fake_memu_run(tmp_path)
-    prepared = prepare_memu_run(store, which=lambda name: "/usr/bin/memu", run=fake_run)
+    prepared = prepare_memu_run(store, which=lambda name: f"/usr/bin/{name}", run=fake_run)
 
     result = commit_memu_run(
         store,
         prepared["run_id"],
-        which=lambda name: "/usr/bin/memu",
+        which=lambda name: f"/usr/bin/{name}",
         run=fake_run,
     )
 
@@ -240,7 +243,7 @@ def test_memu_cloud_mode_is_rejected(tmp_path, monkeypatch):
     store.import_conversation(chatgpt_conversation())
 
     with pytest.raises(RuntimeError, match="local-only"):
-        prepare_memu_run(store, which=lambda name: "/usr/bin/memu", run=lambda *a, **k: None)
+        prepare_memu_run(store, which=lambda name: f"/usr/bin/{name}", run=lambda *a, **k: None)
 
 
 def test_memu_cloud_mode_from_legacy_config_is_rejected(tmp_path, monkeypatch):
@@ -289,3 +292,16 @@ def test_memu_in_memory_database_is_rejected(tmp_path, monkeypatch):
 
     with pytest.raises(RuntimeError, match="persistent local SQLite"):
         _memu_executable(lambda name: "/usr/bin/memu")
+
+
+def test_memory_prepare_requires_the_hermes_backend_doctor_binary(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("MEMU_DB", str(tmp_path / "memu.sqlite3"))
+    store = ArchiveStore(tmp_path / "archive.sqlite3")
+    store.import_conversation(chatgpt_conversation())
+
+    def only_core_cli(name):
+        return "/usr/bin/memu" if name == "memu" else None
+
+    with pytest.raises(RuntimeError, match="Hermes host adapter is not installed"):
+        prepare_memu_run(store, which=only_core_cli, run=lambda *a, **k: None)
