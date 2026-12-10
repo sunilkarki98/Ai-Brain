@@ -44,6 +44,9 @@ def build_parser() -> argparse.ArgumentParser:
     commands.add_parser("stats", help="Show local archive counts")
     commands.add_parser("conversations", help="List recently imported conversations")
 
+    dashboard = commands.add_parser("dashboard", help="Start the local AI Brain web dashboard")
+    dashboard.add_argument("--port", type=int, default=8765, help="Loopback HTTP port (default: 8765)")
+
     memory = commands.add_parser("memory", help="Prepare and review reusable memories")
     memory_actions = memory.add_subparsers(dest="memory_action", required=True)
     prepare = memory_actions.add_parser(
@@ -92,6 +95,10 @@ def main() -> int:
                 query=getattr(args, "query", None),
                 confirm=getattr(args, "confirm", False),
             )
+        if args.command == "dashboard":
+            from aibrain.web import serve
+
+            return serve(args.db, port=args.port)
 
         store = ArchiveStore(args.db)
         if args.command == "memory":
