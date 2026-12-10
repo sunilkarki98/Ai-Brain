@@ -387,6 +387,26 @@ class ArchiveStore:
             "source_versions": int(versions),
         }
 
+    def provider_stats(self) -> list[dict[str, Any]]:
+        """Summarize imported providers without exposing source payloads."""
+        with _connection(self.path, read_only=self.read_only) as connection:
+            rows = connection.execute(
+                """
+                SELECT
+                    conversations.provider,
+                    COUNT(DISTINCT conversations.id) AS conversations,
+                    COUNT(messages.id) AS messages,
+                    SUM(CASE WHEN messages.role IN ('user', 'assistant') AND messages.content != '' THEN 1 ELSE 0 END)
+                        AS searchable_messages,
+                    MAX(conversations.imported_at) AS last_imported_at
+                FROM conversations
+                LEFT JOIN messages ON messages.conversation_id = conversations.id
+                GROUP BY conversations.provider
+                ORDER BY last_imported_at DESC, conversations.provider
+                """
+            ).fetchall()
+        return [dict(row) for row in rows]
+
     def list_conversations(
         self,
         limit: int = 50,
