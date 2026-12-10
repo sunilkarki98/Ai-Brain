@@ -58,18 +58,23 @@ def _restrict_tree(root: Path) -> None:
 
 def _memu_mode() -> str:
     """Read only the backend mode; MemU remains the authority for other config."""
-    if "MEMU_MEMORY_MODE" in os.environ:
-        return os.environ["MEMU_MEMORY_MODE"].strip().lower() or "local"
+    environment_mode = os.environ.get("MEMU_MEMORY_MODE", "").strip().lower()
+    if environment_mode:
+        return environment_mode
 
     explicit = os.environ.get("MEMU_CONFIG")
     if explicit:
         config_path = Path(explicit).expanduser()
+        legacy_path = Path(os.environ.get("MEMU_CONFIG_ENV", Path.home() / ".memu" / "config.env")).expanduser()
     elif "MEMU_CONFIG_ENV" in os.environ:
-        legacy = Path(os.environ["MEMU_CONFIG_ENV"]).expanduser()
-        toml_path = legacy.with_suffix(".toml")
-        config_path = toml_path if toml_path.is_file() else legacy
+        legacy_path = Path(os.environ["MEMU_CONFIG_ENV"]).expanduser()
+        toml_path = legacy_path.with_suffix(".toml")
+        config_path = toml_path if toml_path.is_file() else legacy_path
     else:
         config_path = Path.home() / ".memu" / "config.toml"
+        legacy_path = Path.home() / ".memu" / "config.env"
+        if not config_path.is_file():
+            config_path = legacy_path
 
     if config_path.is_file():
         if config_path.suffix.lower() == ".toml":
