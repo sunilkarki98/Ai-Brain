@@ -7,6 +7,7 @@ import json
 import os
 import re
 import sqlite3
+from datetime import UTC, datetime
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator
@@ -116,7 +117,7 @@ class ArchiveStore:
     ) -> bool:
         raw_json = _canonical_json(conversation.raw_data)
         content_hash = hashlib.sha256(raw_json.encode("utf-8")).hexdigest()
-        imported_at = __import__("datetime").datetime.now(__import__("datetime").UTC).isoformat()
+        imported_at = datetime.now(UTC).isoformat()
         conversation_id = _conversation_id(conversation.provider, conversation.external_id)
 
         with _connection(self.path) as connection:
