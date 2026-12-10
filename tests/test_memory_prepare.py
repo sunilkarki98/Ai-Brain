@@ -177,6 +177,7 @@ def make_fake_memu_run(home: Path):
 
 def test_prepare_memu_run_preserves_sources_and_requires_no_auto_execution(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("MEMU_DB", str(tmp_path / "memu.sqlite3"))
     store = ArchiveStore(tmp_path / "data" / "archive.sqlite3")
     store.import_conversation(chatgpt_conversation())
     fake_run, commands, workspace = make_fake_memu_run(tmp_path)
@@ -212,6 +213,7 @@ def test_prepare_memu_run_preserves_sources_and_requires_no_auto_execution(tmp_p
 
 def test_commit_requires_manifest_and_persists_final_status(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("MEMU_DB", str(tmp_path / "memu.sqlite3"))
     store = ArchiveStore(tmp_path / "data" / "archive.sqlite3")
     store.import_conversation(chatgpt_conversation())
     fake_run, _, _ = make_fake_memu_run(tmp_path)
@@ -248,7 +250,7 @@ def test_memu_cloud_mode_from_legacy_config_is_rejected(tmp_path, monkeypatch):
     monkeypatch.delenv("MEMU_CONFIG_ENV", raising=False)
     config = tmp_path / ".memu" / "config.env"
     config.parent.mkdir()
-    config.write_text("MEMU_MEMORY_MODE=cloud\\n", encoding="utf-8")
+    config.write_text("MEMU_MEMORY_MODE=cloud\n", encoding="utf-8")
 
     from aibrain.memory.memu import _memu_mode
 
@@ -265,3 +267,25 @@ def test_memu_environment_mode_overrides_legacy_config(tmp_path, monkeypatch):
     from aibrain.memory.memu import _memu_mode
 
     assert _memu_mode() == "local"
+
+
+def test_memu_remote_database_is_rejected_for_local_first_import(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("MEMU_MEMORY_MODE", "local")
+    monkeypatch.setenv("MEMU_DB", "postgresql://example.invalid/memory")
+
+    from aibrain.memory.memu import _memu_executable
+
+    with pytest.raises(RuntimeError, match="persistent local SQLite"):
+        _memu_executable(lambda name: "/usr/bin/memu")
+
+
+def test_memu_in_memory_database_is_rejected(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("MEMU_MEMORY_MODE", "local")
+    monkeypatch.setenv("MEMU_DB", ":memory:")
+
+    from aibrain.memory.memu import _memu_executable
+
+    with pytest.raises(RuntimeError, match="persistent local SQLite"):
+        _memu_executable(lambda name: "/usr/bin/memu")
