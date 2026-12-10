@@ -61,7 +61,7 @@ def hermes_state_db_path(explicit_path: str | Path | None = None) -> Path:
     """Return the state.db path, honoring an explicit path before HERMES_HOME."""
     if explicit_path is not None:
         path = Path(explicit_path).expanduser()
-        return path / "state.db" if path.is_dir() else path
+        return path if path.name == "state.db" or path.suffix else path / "state.db"
     return hermes_home() / "state.db"
 
 
@@ -127,9 +127,10 @@ def _select_session_rows(
     ).fetchall()
     # System messages and provider-specific reasoning sidecars are intentionally
     # not part of the normalized conversation archive.
+    row_dicts = [dict(row) for row in rows]
     visible = [
-        dict(row)
-        for row in rows
+        row
+        for row in row_dicts
         if row["role"] in {"user", "assistant", "tool"}
         and (
             row["content"] is not None
