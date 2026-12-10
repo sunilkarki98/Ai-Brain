@@ -17,7 +17,7 @@ AI Brain collects supported AI conversations into a local archive, preserves ori
 
 - ChatGPT export importer — an AI Brain adapter that preserves imported source conversations before memory extraction.
 - Hermes — use the supported local session database integration; never write to or modify Hermes's database.
-- [MemU](https://github.com/NevaMind-AI/memU) — optional, pinned memory engine with a maintained Hermes integration. Install the pinned upstream source extra with `python -m pip install -e ".[memory]"` (requires Git).
+- [MemU](https://github.com/NevaMind-AI/memU) — optional, pinned memory engine with a maintained Hermes integration. Install the pinned upstream source extra with `python3 -m pip install -e ".[memory]"` (requires Git).
 - MCP — expose searchable conversation context to compatible AI clients through a deliberately read-only interface.
 
 See the architecture, open-source review, roadmap, and [local Ollama embeddings guide](docs/local-embeddings-ollama.md) in the docs directory.
@@ -61,21 +61,37 @@ To select exact archive records, repeat `--conversation-id`. For ChatGPT records
 
 ## Local dashboard
 
-Install the optional web interface and start the local-only dashboard:
+### Ubuntu desktop shortcuts
+
+From the repository folder, run this one-time setup:
 
 ```bash
-python -m pip install -e ".[web]"
+bash scripts/install-desktop.sh
+```
+
+The installer creates a project-local `.venv`, installs only the `web` extra, and adds **AI Brain** and **Stop AI Brain** shortcuts to your Applications menu. After setup, open or stop the dashboard from the desktop menu; no routine terminal commands are needed. The dashboard does not auto-start at login.
+
+The launcher stores its log at `~/.local/state/ai-brain/dashboard.log` (or under `$XDG_STATE_HOME`). If you move the repository, run the installer again to refresh the shortcut paths.
+
+The desktop installer does **not** install MemU, change Hermes configuration, or add Hermes hooks. Memory preparation requires the optional MemU integration to be installed and configured separately.
+
+### Manual start
+
+For a manual start, install the optional web interface and run the CLI:
+
+```bash
+python3 -m pip install -e ".[web]"
 aibrain dashboard
 ```
 
-Open [http://127.0.0.1:8765](http://127.0.0.1:8765). It supports local archive search, ChatGPT/Hermes import, conversation detail, and per-file memory review. You can edit, approve or reject each draft; only approved files are sent to MemU after every draft has a decision. The server binds to loopback only. See [docs/dashboard.md](docs/dashboard.md) for setup and privacy boundaries.
+Open [http://127.0.0.1:8765](http://127.0.0.1:8765). The dashboard supports local archive search, ChatGPT/Hermes import, conversation detail, and per-file memory review. Only approved files are sent to MemU after every draft has a decision. The server binds to loopback only. See [docs/dashboard.md](docs/dashboard.md) for setup and privacy boundaries.
 
 ## Connect Hermes through MCP
 
 Install the optional MCP tools and follow the [Hermes MCP setup guide](docs/mcp-hermes-setup.md):
 
 ```bash
-python -m pip install -e ".[mcp]"
+python3 -m pip install -e ".[mcp]"
 aibrain-mcp --help
 ```
 
@@ -89,9 +105,9 @@ The initial repository is only application code and documentation. No conversati
 
 ## Status
 
-The first local dashboard and conversation-archive foundation are implemented on the `feat/foundation-modular-core` branch. GitHub Actions currently passes all six jobs: Python 3.11, 3.12, and 3.13 unit tests, MemU integration smoke, MCP integration smoke, and dashboard integration tests.
+The conversation archive, local dashboard, dashboard-first memory preparation, and read-only MCP foundation are implemented on `feat/foundation-modular-core`. The Linux desktop shortcut work is proposed separately so it can be reviewed before being merged into the foundation branch.
 
-**Still requires validation on the user's machine:** importing a real ChatGPT export and Hermes database, checking local MemU/Ollama configuration, and connecting the MCP server to the installed Hermes profile. The feature branch is under review in [Draft PR #1](https://github.com/sunilkarki98/Ai-Brain/pull/1); it has not been merged into `main`.
+**Still requires validation on the user's machine:** importing a real ChatGPT export and Hermes database, checking local MemU/Ollama configuration, and connecting the MCP server to the installed Hermes profile. GitHub Actions checks do not replace this real-device validation.
 
 ## License
 
