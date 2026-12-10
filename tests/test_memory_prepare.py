@@ -231,6 +231,7 @@ def test_commit_requires_manifest_and_persists_final_status(tmp_path, monkeypatc
 
     assert result["status"] == "committed"
     assert result["committed_files"][0]["name"] == "working-preferences"
+    assert fake_run.__closure__ is not None
     manifest = json.loads(Path(result["manifest"]).read_text(encoding="utf-8"))
     assert manifest["status"] == "committed"
     assert manifest["source_conversations"][0]["conversation_id"] == "source-conversation-1"
