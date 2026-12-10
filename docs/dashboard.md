@@ -1,27 +1,42 @@
 # Local dashboard
 
-AI Brain's dashboard is an optional local web interface over the existing SQLite archive. It does not introduce a hosted database, a login service, a cloud sync process, or a network-facing API.
+AI Brain's dashboard is a local web interface over the existing SQLite archive. It does not introduce a hosted database, a login service, a cloud sync process, or a network-facing API.
 
-## Install
+## Ubuntu desktop setup
 
-From the AI Brain checkout:
+From the AI Brain repository folder, run the installer once:
+
+```bash
+bash scripts/install-desktop.sh
+```
+
+The installer:
+
+- Creates a project-local `.venv` using Python 3.11 or newer.
+- Installs the editable AI Brain package with its `web` extra (FastAPI, Uvicorn, multipart upload support).
+- Adds **AI Brain** and **Stop AI Brain** shortcuts to the current user's Applications menu.
+
+After setup, open **AI Brain** from the Applications menu to start the dashboard and open your browser. Use **Stop AI Brain** to stop the dashboard. It does not start automatically when you log in.
+
+The desktop launcher writes its log to `~/.local/state/ai-brain/dashboard.log`, or `$XDG_STATE_HOME/ai-brain/dashboard.log` when that environment variable is set. The runtime directory is restricted to the current user.
+
+The installer intentionally does not install MemU, alter Hermes configuration, or add Hermes hooks. Those are separate optional integrations and must be configured deliberately. The `Prepare memories` action requires MemU to be installed and configured for local SQLite storage.
+
+If the repository is moved to another folder, rerun `bash scripts/install-desktop.sh` from the new location so the desktop shortcuts point to the correct scripts.
+
+## Manual install and start
+
+The desktop setup above is recommended for routine use. To install or run the dashboard manually instead:
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -e ".[web]"
-```
-
-The `web` extra installs FastAPI, Uvicorn and multipart upload support. The archive CLI continues to work without it.
-
-## Start
-
-```bash
 aibrain dashboard
 ```
 
-Open [http://127.0.0.1:8765](http://127.0.0.1:8765). Stop the server with `Ctrl+C`.
+Open [http://127.0.0.1:8765](http://127.0.0.1:8765). Stop a manually started server with `Ctrl+C`.
 
 Choose a different local port when needed:
 
@@ -61,13 +76,8 @@ Raw source export payloads, Hermes system prompts/reasoning sidecars, and Hermes
 
 The dashboard reviews MemU files from an AI Brain-managed preparation run. It does not run an LLM or create memories by itself.
 
-1. Prepare a batch from the archive:
-
-   ```bash
-   aibrain memory prepare --limit 10
-   ```
-
-2. Run the returned executor prompt in Hermes and let it finish the generated jobs.
+1. Choose **Prepare memories** in the Memory review page. AI Brain creates source-linked preparation jobs and returns an executor prompt; it does not launch Hermes.
+2. Copy that prompt into Hermes and let it finish the generated jobs.
 3. Return to Memory review and refresh the dashboard.
 4. Open each generated Markdown file. Inspect its source conversations, edit the text if needed, then approve or reject it.
 5. Commit only after every generated file has a decision. The server sends approved files to the local MemU backend; rejected files are retained under the private AI Brain data directory at `memu-runs/<run-id>/rejected/`.
@@ -92,6 +102,7 @@ The dashboard is local, but text you send to a connected LLM through Hermes may 
 ## Limitations
 
 - The dashboard has been tested with synthetic export fixtures in CI, not yet with the user's actual ChatGPT export or Hermes database.
+- The desktop shortcuts are Linux desktop entries and are not currently tested on desktop environments other than Ubuntu/GNOME.
 - Hermes import is explicit/incremental; it is not an automatic capture watcher.
 - Memory extraction still runs in Hermes using the chat model configured there.
 - The dashboard does not edit or delete the original archive conversations.
