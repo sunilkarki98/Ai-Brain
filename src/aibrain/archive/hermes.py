@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import sqlite3
 import sys
+from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -60,7 +61,7 @@ def hermes_state_db_path(explicit_path: str | Path | None = None) -> Path:
     """Return the state.db path, honoring an explicit path before HERMES_HOME."""
     if explicit_path is not None:
         path = Path(explicit_path).expanduser()
-        return path if path.name == "state.db" else path / "state.db"
+        return path / "state.db" if path.is_dir() else path
     return hermes_home() / "state.db"
 
 
@@ -129,7 +130,13 @@ def _select_session_rows(
     visible = [
         dict(row)
         for row in rows
-        if row["role"] in {"user", "assistant", "tool"} and row["content"] is not None
+        if row["role"] in {"user", "assistant", "tool"}
+        and (
+            row["content"] is not None
+            or row.get("tool_calls")
+            or row.get("tool_call_id")
+            or row.get("tool_name")
+        )
     ]
     return dict(session_row), visible
 
@@ -234,7 +241,7 @@ def import_hermes_sessions(
     unchanged = 0
     messages_total = 0
 
-    with _connect_read_only(path) as connection:
+    with closing(_connect_read_only(path)) as connection:
         tables = {
             str(row["name"])
             for row in connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
