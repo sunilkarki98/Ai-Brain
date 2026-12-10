@@ -38,6 +38,7 @@ jobs:
       - name: Verify integration commands
         run: |
           memu-hermes --help
+          memu-hermes doctor --help
           aibrain integrations hermes --help
 
   mcp-integration-smoke:
