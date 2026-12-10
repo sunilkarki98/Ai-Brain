@@ -16,7 +16,7 @@ AI Brain is designed for one person's private archive.
 
 The first ChatGPT integration reads a user-downloaded export. An optional browser extension is a future task and must clearly explain what it captures and where it sends data.
 
-The Hermes integration is based on MemU's supported host adapter. Installing its hook changes local Hermes configuration and instructions; it must be inspectable and removable. The adapter must not write to Hermes's state database.
+The AI Brain Hermes archive importer opens the canonical state.db in read-only mode, filters inactive compaction generations, and never reads system prompts or reasoning sidecars. It does not install a watcher or alter Hermes configuration. Separately, the optional MemU Hermes integration can install an on-session-end hook and managed instructions; that change is explicit and requires a local smoke test and reversibility review.
 
 ## Local memory preparation
 
@@ -24,7 +24,8 @@ The Hermes integration is based on MemU's supported host adapter. Installing its
 - Temporary MemU input JSON files are created in a private temporary directory under the AI Brain data directory and removed after preparation.
 - MemU's generated transcripts and job files remain under `~/.memu/developer/runs/<run-id>/` until MemU commit/discard.
 - An identifier-only provenance manifest is retained under `<AI Brain data directory>/memu-runs/<run-id>/sources.json`.
-- Memory preparation is rejected when MemU is configured for cloud mode. Its local embedding provider still needs to be configured and may contact an external embedding service depending on provider settings; choose a local provider for fully local embedding.
+- Memory preparation is rejected when MemU is configured for cloud mode or a non-local/in-memory database. Choose a local embedding provider (for example Ollama) for fully local vector generation.
+- AI Brain sets `MEMU_TELEMETRY=0` by default for its own MemU subprocess calls. MemU's background Hermes hook is a separate process; disable its persistent telemetry with `[telemetry] enabled = false` in `~/.memu/config.toml`.
 - Running the printed job prompt in Hermes may use whichever LLM provider Hermes is configured to use. No agent is launched automatically by AI Brain.
 
 ## Git hygiene
