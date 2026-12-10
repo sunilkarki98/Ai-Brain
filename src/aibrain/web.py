@@ -23,6 +23,7 @@ from aibrain.memory.memu import (
     commit_reviewed_memu_run,
     get_memory_review_files,
     list_memory_review_runs,
+    prepare_memu_run,
     set_memory_review_decision,
     update_memory_review_file,
 )
@@ -222,6 +223,15 @@ def create_app(database_path: str | Path | None = None) -> FastAPI:
         except (OSError, ValueError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         return _format_import_result(result)
+
+    @app.post("/api/memory/prepare")
+    async def prepare_memory(limit: int = 5):
+        bounded_limit = max(1, min(int(limit), 10))
+        try:
+            result = await run_in_threadpool(prepare_memu_run, store, limit=bounded_limit)
+        except (OSError, ValueError, RuntimeError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return result
 
     @app.get("/api/memory/runs")
     async def memory_runs():
