@@ -70,7 +70,7 @@ python -m pip install -e ".[mcp]"
 aibrain-mcp --help
 ```
 
-AI Brain exposes four read-only tools. The MCP server opens the existing archive with SQLite read-only mode and does not expose raw export payloads or write operations.
+AI Brain exposes four read-only tools. The MCP server opens the existing archive with SQLite read-only mode and does not expose raw export payloads, tool payloads, or write operations. Use the AI Brain Hermes import/review route or MemU's native automatic hook for a given session set—not both, to avoid duplicate derived memories.
 
 ## Privacy and safety
 
