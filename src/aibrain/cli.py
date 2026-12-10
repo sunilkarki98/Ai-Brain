@@ -118,7 +118,7 @@ def main() -> int:
         elif args.command == "conversations":
             print(json.dumps(store.list_conversations(), indent=2, ensure_ascii=False))
         return 0
-    except (OSError, ValueError, json.JSONDecodeError) as exc:
+    except (OSError, ValueError, RuntimeError, json.JSONDecodeError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 
