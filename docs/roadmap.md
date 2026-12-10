@@ -29,8 +29,10 @@ Acceptance: extracted memory records identify their supporting provider, convers
 
 - [ ] Add a small local dashboard for archive browsing, search, memory review, and source inspection.
 - [ ] Add local configuration and provider status screens.
-- [ ] Add read-only MCP tools for approved memories and source-backed conversation search.
-- [ ] Test connections with Hermes and at least one other MCP client.
+- [x] Add read-only MCP tools for source-backed conversation search and archive inspection.
+- [x] Test the MCP server with the official Python SDK's in-memory client/server transport in CI.
+- [ ] Connect the local server to the user's Hermes installation and verify a real session.
+- [ ] Add approved-memory retrieval to MCP after the memory review workflow has been exercised end-to-end.
 
 Acceptance: the user can search old work and an MCP-compatible agent can retrieve approved context without sending the entire archive into every prompt.
 
