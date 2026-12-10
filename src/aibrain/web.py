@@ -38,7 +38,7 @@ class MemoryFileEdit(BaseModel):
 
 class MemoryDecision(BaseModel):
     track: Literal["memory", "skill"]
-    name: str = Field(min_length=1, max_length=132)
+    name: str = Field(min_length=1, max_length=180)
     decision: Literal["approved", "rejected"]
 
 
