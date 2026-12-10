@@ -17,6 +17,15 @@ Repository: https://github.com/NevaMind-AI/memU
 
 Decision: use MemU as an optional memory/extraction engine and reuse its maintained host integration rather than forking a private Hermes database reader. Its beta status and embedding-provider configuration remain explicit integration risks. The package is optional and exactly Git-tag-pinned; a dedicated CI smoke test verifies installation and the Hermes CLI entry point.
 
+## Selected: FastAPI and Uvicorn (optional dashboard)
+
+- FastAPI is used for local JSON routes and multipart ChatGPT import; Uvicorn runs the app.
+- The dashboard is installed through the optional `web` extra; archive-only and MCP workflows do not require it.
+- The app binds to `127.0.0.1`, restricts Host headers to loopback names, and uses CSRF protection for mutating routes.
+- Browser resources are bundled static assets; no external analytics, remote fonts, CDN scripts, or third-party API requests are needed for the UI.
+
+Decision: use a small local HTTP layer over the existing SQLite archive rather than introducing a hosted frontend/database. The dashboard is intentionally single-user and local-only.
+
 ## Selected: MCP Python SDK (optional)
 
 Repository: https://github.com/modelcontextprotocol/python-sdk
