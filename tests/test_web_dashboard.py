@@ -302,5 +302,5 @@ def test_dashboard_prepares_memory_batch_without_executing_or_committing(monkeyp
     assert response.json()["run_id"] == "run-dashboard_prepare"
     assert response.json()["conversation_count"] == 3
     assert "executor_prompt" in response.json()
-    assert "not committed" in response.json()["note"]
+    assert "no memory was committed" in response.json()["note"]
 
