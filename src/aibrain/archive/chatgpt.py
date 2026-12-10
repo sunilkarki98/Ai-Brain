@@ -16,6 +16,12 @@ from aibrain.archive.models import ArchivedConversation, ArchivedMessage
 from aibrain.archive.store import ArchiveStore
 
 
+# These channels are model-internal or control-flow artifacts. The untouched
+# export remains preserved in source_versions, but they are not indexed or
+# exposed to agent retrieval.
+EXCLUDED_CHANNELS = frozenset({"analysis", "justify", "confidence", "delegate_summary", "juicepred"})
+
+
 def _iso_timestamp(value: Any) -> str | None:
     if isinstance(value, bool):
         return None
@@ -89,11 +95,18 @@ def parse_chatgpt_conversation(raw: dict[str, Any]) -> ArchivedConversation:
     if all(item[0] is not None for item in nodes):
         nodes.sort(key=lambda item: (item[0], item[1]))
     messages: list[ArchivedMessage] = []
-    for sequence, (_, _, node_id, node, message) in enumerate(nodes):
+    for _, _, node_id, node, message in nodes:
         author = message.get("author") if isinstance(message.get("author"), dict) else {}
         role = author.get("role")
-        if not isinstance(role, str) or not role:
-            role = "unknown"
+        if role not in {"user", "assistant"}:
+            continue
+        raw_metadata = message.get("metadata") if isinstance(message.get("metadata"), dict) else {}
+        channel = raw_metadata.get("channel")
+        if isinstance(channel, str) and channel.lower() in EXCLUDED_CHANNELS:
+            continue
+        recipient = message.get("recipient")
+        if role == "assistant" and recipient not in (None, "", "all"):
+            continue
         content = _parts_to_text(message.get("content"))
         metadata = {
             "node_id": node_id,
@@ -101,14 +114,12 @@ def parse_chatgpt_conversation(raw: dict[str, Any]) -> ArchivedConversation:
             "children": node.get("children", []),
             "author": author,
             "recipient": message.get("recipient"),
-            "channel": (message.get("metadata") or {}).get("channel")
-            if isinstance(message.get("metadata"), dict)
-            else None,
+            "channel": channel,
         }
         messages.append(
             ArchivedMessage(
                 external_id=node_id,
-                sequence=sequence,
+                sequence=len(messages),
                 role=role,
                 content=content,
                 created_at=_iso_timestamp(message.get("create_time")),
