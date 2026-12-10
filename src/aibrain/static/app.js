@@ -106,7 +106,8 @@ async function loadOverview() {
     state.overview = data;
     state.memoryRuns = data.memory_runs || [];
     $("#stat-conversations").textContent = prettyNumber(data.stats.conversations);
-    $("#stat-messages").textContent = prettyNumber(data.stats.messages);
+    const searchableMessages = (data.providers || []).reduce((sum, source) => sum + Number(source.searchable_messages || 0), 0);
+    $("#stat-messages").textContent = prettyNumber(searchableMessages);
     $("#stat-versions").textContent = prettyNumber(data.stats.source_versions);
     const pending = state.memoryRuns.reduce((sum, run) => sum + Number(run.pending_count || 0), 0);
     $("#stat-pending").textContent = prettyNumber(pending);
