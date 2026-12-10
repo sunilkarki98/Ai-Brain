@@ -3,7 +3,7 @@ set -Eeuo pipefail
 
 ROOT="$(cd -- "$(dirname -- "$0")/.." && pwd)"
 APP_BIN="$ROOT/.venv/bin/aibrain"
-STATE_DIR="\${XDG_STATE_HOME:-$HOME/.local/state}/ai-brain"
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/ai-brain"
 PID_FILE="$STATE_DIR/dashboard.pid"
 
 notify_user() {
