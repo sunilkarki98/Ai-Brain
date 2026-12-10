@@ -39,3 +39,55 @@ def test_updated_conversation_refreshes_search_index(tmp_path):
 
     assert store.search("SQLite") == []
     assert len(store.search("PostgreSQL")) == 1
+
+
+
+def test_memory_candidates_follow_current_node_ancestry(tmp_path):
+    from aibrain.archive.chatgpt import parse_chatgpt_conversation
+
+    raw = {
+        "id": "branched-chat",
+        "title": "Branch selection",
+        "current_node": "current-answer",
+        "mapping": {
+            "user": {
+                "id": "user",
+                "parent": None,
+                "children": ["old-answer", "current-answer"],
+                "message": {
+                    "author": {"role": "user"},
+                    "content": {"parts": ["Keep my history local."]},
+                    "create_time": 1700000001,
+                },
+            },
+            "old-answer": {
+                "id": "old-answer",
+                "parent": "user",
+                "children": [],
+                "message": {
+                    "author": {"role": "assistant"},
+                    "content": {"parts": ["Put the history in a public cloud bucket."]},
+                    "create_time": 1700000002,
+                },
+            },
+            "current-answer": {
+                "id": "current-answer",
+                "parent": "user",
+                "children": [],
+                "message": {
+                    "author": {"role": "assistant"},
+                    "content": {"parts": ["Keep it in local SQLite."]},
+                    "create_time": 1700000003,
+                },
+            },
+        },
+    }
+    store = ArchiveStore(tmp_path / "archive.sqlite3")
+    store.import_conversation(parse_chatgpt_conversation(raw))
+
+    candidates = store.list_memory_candidates()
+    assert candidates[0]["branch_mode"] == "current_node_ancestry"
+    assert [item["external_id"] for item in candidates[0]["messages"]] == [
+        "user",
+        "current-answer",
+    ]
