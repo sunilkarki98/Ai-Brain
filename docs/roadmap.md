@@ -27,8 +27,9 @@ Acceptance: extracted memory records identify their supporting provider, convers
 
 ## Milestone 3 — Personal AI interface
 
-- [ ] Add a small local dashboard for archive browsing, search, memory review, and source inspection.
-- [ ] Add local configuration and provider status screens.
+- [x] Add a small loopback-only dashboard for archive browsing, search, memory review, and source inspection.
+- [x] Add local source/import status and dashboard import actions.
+- [ ] Verify the dashboard on the user's laptop with a real ChatGPT export and Hermes database.
 - [x] Add read-only MCP tools for source-backed conversation search and archive inspection.
 - [x] Test the MCP server with the official Python SDK's in-memory client/server transport in CI.
 - [ ] Connect the local server to the user's Hermes installation and verify a real session.
