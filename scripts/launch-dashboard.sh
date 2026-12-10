@@ -4,9 +4,9 @@ set -Eeuo pipefail
 ROOT="$(cd -- "$(dirname -- "$0")/.." && pwd)"
 VENV_PYTHON="$ROOT/.venv/bin/python"
 APP_BIN="$ROOT/.venv/bin/aibrain"
-PORT="\${AI_BRAIN_PORT:-8765}"
+PORT="${AI_BRAIN_PORT:-8765}"
 URL="http://127.0.0.1:$PORT"
-STATE_DIR="\${XDG_STATE_HOME:-$HOME/.local/state}/ai-brain"
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/ai-brain"
 LOG_FILE="$STATE_DIR/dashboard.log"
 PID_FILE="$STATE_DIR/dashboard.pid"
 
