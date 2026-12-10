@@ -319,7 +319,7 @@ def _append_memory_provenance(job_path: Path, source: dict[str, Any], manifest_p
         "",
         "Original source references for this session:",
         *[
-            f"- {message['source_ref']} (role={message['role']})"
+            f"Source: {message['source_ref']} (role={message['role']})"
             for message in source["messages"]
         ],
         "",
