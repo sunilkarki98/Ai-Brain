@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 from collections.abc import Callable, Sequence
@@ -43,7 +44,7 @@ def run_hermes_action(
         print(f"Unsupported Hermes integration action: {action}")
         return 2
 
-    environment = __import__("os").environ.copy()
+    environment = os.environ.copy()
     environment.setdefault("MEMU_TELEMETRY", "0")
     completed = run(
         [executable, *arguments],
