@@ -239,3 +239,29 @@ def test_memu_cloud_mode_is_rejected(tmp_path, monkeypatch):
 
     with pytest.raises(RuntimeError, match="local-only"):
         prepare_memu_run(store, which=lambda name: "/usr/bin/memu", run=lambda *a, **k: None)
+
+
+def test_memu_cloud_mode_from_legacy_config_is_rejected(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.delenv("MEMU_MEMORY_MODE", raising=False)
+    monkeypatch.delenv("MEMU_CONFIG", raising=False)
+    monkeypatch.delenv("MEMU_CONFIG_ENV", raising=False)
+    config = tmp_path / ".memu" / "config.env"
+    config.parent.mkdir()
+    config.write_text("MEMU_MEMORY_MODE=cloud\\n", encoding="utf-8")
+
+    from aibrain.memory.memu import _memu_mode
+
+    assert _memu_mode() == "cloud"
+
+
+def test_memu_environment_mode_overrides_legacy_config(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    config = tmp_path / ".memu" / "config.env"
+    config.parent.mkdir()
+    config.write_text("MEMU_MEMORY_MODE=cloud\\n", encoding="utf-8")
+    monkeypatch.setenv("MEMU_MEMORY_MODE", "local")
+
+    from aibrain.memory.memu import _memu_mode
+
+    assert _memu_mode() == "local"
