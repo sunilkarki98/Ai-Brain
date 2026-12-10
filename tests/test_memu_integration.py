@@ -37,6 +37,7 @@ def test_install_invokes_official_cli_after_confirmation():
         "en",
     ]
     assert calls[0][1]["check"] is False
+    assert calls[0][1]["env"]["MEMU_TELEMETRY"] == "0"
 
 
 def test_missing_memu_returns_actionable_code():
