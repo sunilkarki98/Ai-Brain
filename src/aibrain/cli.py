@@ -6,7 +6,7 @@ import argparse
 import json
 import sys
 
-from aibrain.archive import ArchiveStore, import_chatgpt_export
+from aibrain.archive import ArchiveStore, import_chatgpt_export, import_hermes_sessions
 from aibrain.integrations import run_hermes_action
 from aibrain.memory.memu import (
     commit_memu_run,
@@ -22,6 +22,20 @@ def build_parser() -> argparse.ArgumentParser:
 
     import_command = commands.add_parser("import-chatgpt", help="Import a ChatGPT ZIP or conversations.json export")
     import_command.add_argument("path", help="Path to the downloaded ChatGPT export")
+
+    hermes_command = commands.add_parser(
+        "import-hermes",
+        help="Read Hermes state.db in read-only mode and archive active session messages",
+    )
+    hermes_command.add_argument(
+        "--source-db",
+        help="Path to Hermes state.db (defaults to $HERMES_HOME/state.db or ~/.hermes/state.db)",
+    )
+    hermes_command.add_argument(
+        "--session-id",
+        action="append",
+        help="Import only this Hermes session ID; repeat to select several",
+    )
 
     search_command = commands.add_parser("search", help="Search archived conversations")
     search_command.add_argument("query")
@@ -109,6 +123,13 @@ def main() -> int:
                 return 0
         if args.command == "import-chatgpt":
             result = import_chatgpt_export(store, args.path)
+            print(json.dumps(result, indent=2))
+        elif args.command == "import-hermes":
+            result = import_hermes_sessions(
+                store,
+                source_db=args.source_db,
+                session_ids=args.session_id,
+            )
             print(json.dumps(result, indent=2))
         elif args.command == "search":
             results = store.search(args.query, args.limit)
