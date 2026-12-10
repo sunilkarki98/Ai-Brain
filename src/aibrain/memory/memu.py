@@ -184,7 +184,12 @@ def _run_checked(
     return result
 
 
-def _doctor(executable: str, *, run: RunCommand) -> None:
+def _doctor(*, which: WhichCommand, run: RunCommand) -> None:
+    executable = which("memu-hermes")
+    if not executable:
+        raise RuntimeError(
+            "MemU's Hermes host adapter is not installed. Reinstall the optional memory extra."
+        )
     _run_checked([executable, "doctor", "--backend-only"], run=run, cwd=Path.home())
 
 
@@ -366,7 +371,7 @@ def prepare_memu_run(
         raise ValueError("No eligible conversations were found. Import ChatGPT history first.")
 
     executable = _memu_executable(which)
-    _doctor(executable, run=run)
+    _doctor(which=which, run=run)
 
     staging_root = _private_directory(store.path.expanduser().resolve().parent / "memu-staging")
     with tempfile.TemporaryDirectory(prefix="export-", dir=staging_root) as temporary:
