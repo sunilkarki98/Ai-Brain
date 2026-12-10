@@ -503,14 +503,14 @@ def commit_memu_run(
         committed = json.loads(result.stdout)
     except json.JSONDecodeError as exc:
         manifest["status"] = "commit_requires_inspection"
-        _write_private(manifest_path, json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n")
+        _write_private(manifest_path, json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
         raise RuntimeError(
             "MemU returned an invalid commit response. The commit may have completed; "
             "inspect the MemU memory store before taking any further action."
         ) from exc
     if not isinstance(committed, dict) or not isinstance(committed.get("recall_files"), list):
         manifest["status"] = "commit_requires_inspection"
-        _write_private(manifest_path, json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n")
+        _write_private(manifest_path, json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
         raise RuntimeError(
             "MemU returned an unexpected commit response. The commit may have completed; "
             "inspect the MemU memory store before taking any further action."
