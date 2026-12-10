@@ -19,8 +19,7 @@ function esc(value) {
   })[char]);
 }
 function csrfToken() {
-  const match = document.cookie.match(/(?:^|; )csrf_token=([^;]+)/);
-  return match ? decodeURIComponent(match[1]) : "";
+  return document.querySelector('meta[name="csrf-token"]')?.content || "";
 }
 async function api(url, options = {}) {
   const headers = new Headers(options.headers || {});
