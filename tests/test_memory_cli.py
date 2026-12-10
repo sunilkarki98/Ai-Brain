@@ -18,3 +18,20 @@ def test_memory_commit_cli_requires_explicit_confirmation_flag():
     assert args.memory_action == "commit"
     assert args.run_id == "run-test"
     assert args.confirm is True
+
+
+def test_import_hermes_cli_accepts_exact_source_database_and_session_ids():
+    args = build_parser().parse_args(
+        [
+            "import-hermes",
+            "--source-db",
+            "/tmp/hermes/state.db",
+            "--session-id",
+            "session-a",
+            "--session-id",
+            "session-b",
+        ]
+    )
+    assert args.command == "import-hermes"
+    assert args.source_db == "/tmp/hermes/state.db"
+    assert args.session_id == ["session-a", "session-b"]
