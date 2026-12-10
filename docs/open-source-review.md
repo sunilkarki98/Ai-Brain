@@ -15,7 +15,7 @@ Repository: https://github.com/NevaMind-AI/memU
 - The Hermes integration can register an on-session-end hook and launch detached memory processing. Its installer writes managed instructions and hook configuration; this requires local user-machine installation and a verification/reversal path.
 - It provides a file-based memory workflow and a SQLite-backed memory service.
 
-Decision: use MemU as an optional memory/extraction engine and reuse its maintained host integration rather than forking a private Hermes database reader. Its beta status and embedding-provider configuration remain explicit integration risks. The package is optional and exactly Git-tag-pinned; a dedicated CI smoke test verifies installation and the Hermes CLI entry point.
+Decision at initial foundation stage: use MemU as an optional memory/extraction engine and reuse its maintained Hermes host integration rather than forking a private Hermes database reader. Its beta status and embedding-provider configuration remain explicit integration risks. The package is optional and exactly Git-tag-pinned; a dedicated CI smoke test verifies installation and the Hermes CLI entry point.
 
 ## Selected: FastAPI and Uvicorn (optional dashboard)
 
@@ -69,19 +69,40 @@ Repository: https://github.com/supermemoryai/supermemory
 
 Decision: study its retrieval and user-profile ideas, but do not bring its full stack into the lightweight local MVP.
 
-## Not selected: MemBridge
+## Re-evaluated candidate: MemBridge
 
 Repository: https://github.com/chinchoooo/membridge
 
-- Repository metadata reports MIT licensing.
-- Its stated goal—importing ChatGPT/Claude history into a local knowledge graph—is closely related.
-- At review time it had very little public adoption and no reason to trust it as a production dependency yet.
+- License: MIT.
+- Its current codebase combines a raw conversation archive in SQLite, source-linked memories, trust and temporal conflict handling, optional FalkorDB graph projection, a local React/FastAPI dashboard, and an MCP server.
+- The upstream README reports 338 tests and strict type/lint checks. GitHub showed 1 star and 46 commits during this review, so it is promising but has limited independent adoption; treat it as a codebase to audit and test, not as a proven production dependency.
+- It imports ChatGPT and Claude exports plus Claude Code sessions. It does **not** currently include a Hermes `state.db` adapter.
+- The dashboard supports import jobs, memory review, contradictions, private-access controls, backup, and MCP client setup. Its import form currently asks for a local filesystem path rather than providing a browser file picker.
+- The dashboard's “Extract new messages” action runs deterministic extraction/consolidation. LLM extraction is a separate CLI workflow (`membridge extract-llm`), not yet a one-click dashboard action.
+- FalkorDB is optional at runtime: the project documents a degraded SQLite mode with the same retrieval answers but without graph UI. This is the appropriate initial mode for an 8 GB laptop; do not install/run another Docker graph service by default.
+- Rule-only extraction is intentionally conservative and has low recall on casual conversations. The upstream evaluation says local `phi3` extraction is slow on CPU; hosted extraction is opt-in and redacted, but may incur cost and sends data to a provider.
 
-Decision: use it as a research reference only. Revisit after reviewing its tests and release activity.
+Decision: MemBridge is currently the closest integrated upstream foundation for the product goal. Do not install it over the existing archive or migrate personal data yet. First validate its synthetic demo and test suite, pin an exact commit, and audit the import, privacy, backup, and MCP paths. If adopted, port AI Brain's existing Hermes read-only/incremental importer, add a browser file-upload path and a dashboard-driven extraction workflow, and preserve a single local dashboard. Keep FalkorDB and local embeddings optional. Avoid running MemU and MemBridge extraction over the same conversations until a single memory pipeline is selected.
+
+## Not selected as the complete foundation: OpenSelf
+
+Repository: https://github.com/Open-Self/Open-Self
+
+- License: MIT; Node.js >=22.13.0 (compatible with the user's Node 24 installation).
+- Strong local Context Vault: SQLite/FTS5, typed and source-attributed memories, policy-aware MCP, proposal inbox, audit, encrypted backups, and a local dashboard.
+- Its current importer supports Markdown/MDX, text, WhatsApp, Telegram, and OpenSelf context exports. It does not natively archive ChatGPT export ZIPs or import Hermes `state.db`.
+- It is therefore a strong memory-vault reference, but not a complete replacement for AI Brain's ChatGPT/Hermes conversation archive.
+
+Decision: reuse its context-policy, provenance, and review concepts where useful; do not adopt it as the sole application foundation unless native conversation archive adapters are added.
+
+## Other archive references
+
+- https://github.com/nuxdie/llm-chats-archive has a polished React/FastAPI/SQLite archive UI and supports ChatGPT, Claude, Gemini, Google AI Studio, Kimi, and Pi exports. It is AGPL-3.0 and does not provide the same agent-memory/MCP layer.
+- https://github.com/mtaran/conversation-history supports ChatGPT, Claude web, Claude Code, and Codex histories in SQLite with read-only MCP, but is CLI-oriented, has no integrated dashboard/memory review, and requires Python 3.13 plus a local embedding model download.
 
 ## Integration rules
 
 - Prefer a pinned package or a clean adapter over copying large source folders.
 - Preserve upstream license and copyright notices whenever upstream code is copied.
 - Keep a third-party inventory with exact versions, source URLs, and license identifiers.
-- No personal exports, model keys, user memory files, or runtime databases may be checked into this repository.
+- No personal exports, model keys, user memory files, or runtime databases may be checked into this Git repository.
