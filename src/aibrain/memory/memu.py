@@ -473,6 +473,7 @@ def commit_memu_run(
     *,
     which: WhichCommand = shutil.which,
     run: RunCommand = subprocess.run,
+    preflight_done: bool = False,
 ) -> dict[str, Any]:
     """Commit only an AI Brain-prepared run, after the caller explicitly confirms review."""
     manifest_path = _manifest_location(store, run_id)
@@ -483,9 +484,12 @@ def commit_memu_run(
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     if manifest.get("status") != "prepared":
         raise ValueError(f"MemU run is not awaiting commit (status={manifest.get('status')!r})")
+    if manifest.get("review_state") in {"commit_in_progress", "commit_requires_inspection", "committed"}:
+        raise ValueError("This memory run has entered a reviewed commit state and cannot be committed again.")
 
     executable = _memu_executable(which)
-    _doctor(which=which, run=run)
+    if not preflight_done:
+        _doctor(which=which, run=run)
     manifest["status"] = "commit_in_progress"
     manifest["commit_started_at"] = _utc_now()
     _write_private(manifest_path, json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
@@ -739,6 +743,8 @@ def commit_reviewed_memu_run(
     manifest_path, manifest = _review_manifest(store, run_id)
     if manifest.get("status") != "prepared":
         raise ValueError(f"Memory run is not awaiting review (status={manifest.get('status')!r})")
+    if manifest.get("review_state") is not None:
+        raise ValueError("This memory run already has an interrupted or completed review commit.")
     workspace = _review_workspace(manifest)
     files = _read_review_files(workspace, manifest)
     if not files:
@@ -751,19 +757,46 @@ def commit_reviewed_memu_run(
     if not approved:
         raise ValueError("No files were approved. Revisit the rejected files or leave this run uncommitted.")
 
-    rejected_root = _private_directory(manifest_path.parent / "rejected")
-    for item in rejected:
-        source_path = _review_file_path(workspace, item["track"], item["name"])
-        destination = rejected_root / item["track"] / item["name"]
-        _write_private(destination, item["content"])
-        source_path.unlink()
+    # Verify both optional binaries and the configured local backend before
+    # moving any rejected draft out of MemU's workspace.
+    _memu_executable(which)
+    _doctor(which=which, run=run)
+    manifest["review_state"] = "commit_in_progress"
+    manifest["review_commit_started_at"] = _utc_now()
+    _write_private(manifest_path, json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n")
 
-    committed = commit_memu_run(store, run_id, which=which, run=run)
-    manifest["review_summary"] = {
+    rejected_root = _private_directory(manifest_path.parent / "rejected")
+    try:
+        for item in rejected:
+            source_path = _review_file_path(workspace, item["track"], item["name"])
+            destination = rejected_root / item["track"] / item["name"]
+            _write_private(destination, item["content"])
+            source_path.unlink()
+
+        committed = commit_memu_run(
+            store,
+            run_id,
+            which=which,
+            run=run,
+            preflight_done=True,
+        )
+    except Exception:
+        try:
+            failed_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            failed_manifest["review_state"] = "commit_requires_inspection"
+            failed_manifest["review_failure_recorded_at"] = _utc_now()
+            _write_private(manifest_path, json.dumps(failed_manifest, ensure_ascii=False, indent=2) + "\\n")
+        except (OSError, ValueError):
+            pass
+        raise
+
+    committed_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    committed_manifest["review_state"] = "committed"
+    committed_manifest["review_summary"] = {
         "approved": [f"{item['track']}/{item['name']}" for item in approved],
         "rejected": [f"{item['track']}/{item['name']}" for item in rejected],
     }
-    manifest["review_completed_at"] = _utc_now()
-    _write_private(manifest_path, json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
-    committed["review_summary"] = manifest["review_summary"]
+    committed_manifest["review_completed_at"] = _utc_now()
+    _write_private(manifest_path, json.dumps(committed_manifest, ensure_ascii=False, indent=2) + "\\n")
+    committed["review_summary"] = committed_manifest["review_summary"]
     return committed
