@@ -16,7 +16,13 @@ The system has five separable layers:
 
 ChatGPT export ZIP or JSON → ChatGPT adapter → local archive → selected conversations → memory extraction → reviewable memory files → MCP retrieval.
 
-Hermes local session database → the maintained MemU Hermes host adapter → memory extraction. AI Brain must never write to Hermes's own SQLite database.
+Hermes local session database → read-only AI Brain importer → canonical conversation archive → selected memory preparation. Separately, the optional maintained MemU Hermes host adapter can read Hermes history and install its own managed end-of-session capture hook. AI Brain must never write to Hermes's own SQLite database.
+
+## Hermes archive adapter
+
+The Hermes adapter resolves `HERMES_HOME/state.db` (or accepts an explicit source DB path), opens it through SQLite read-only URI mode, and sets `PRAGMA query_only=ON`. It reads only an allowlist of session/message columns. For databases with an `active` column, only `active=1` messages are imported so inactive compaction generations do not duplicate current history. System-role messages, system prompts, reasoning sidecars, billing fields, and user identifiers are excluded. Tool call/result rows and their basic metadata remain archived.
+
+Hermes sessions are keyed by their native session IDs. Re-importing the same database does not duplicate messages; appended or updated sessions create a new raw source version. Named profiles can be imported with `--source-db`. The adapter is a manual/incremental import, not a background watcher.
 
 ## Source of truth
 
@@ -39,7 +45,7 @@ The initial archive works without an LLM, embeddings, vector database, GPU, or c
 ## Capture limitations
 
 - ChatGPT: the first supported route is an official user-requested export import. There is no general public event stream for automatically reading every ChatGPT web conversation. A browser extension may be evaluated later as an explicitly opt-in adapter.
-- Hermes: MemU has a native host adapter for the local session database and a supported end-of-session hook. Installation is a local, reversible action and must preserve other Hermes hooks and instructions.
+- Hermes: AI Brain can manually/incrementally import the canonical local session database read-only. MemU also has a native host adapter and a supported end-of-session hook; installation is opt-in, changes local Hermes hook configuration and managed SOUL.md instructions, and must be reversible.
 - Other agents: prefer maintained upstream adapters over custom scraping. Each adapter must document its data source, permissions, and update behavior.
 
 ## MCP policy
@@ -58,6 +64,10 @@ The workflow is deliberately two-phase:
 2. The user runs the prompt in Hermes, reviews the resulting Markdown memory/skill files, and explicitly commits with `aibrain memory commit <run-id> --confirm`.
 
 Source manifests remain under the AI Brain data directory after MemU removes its temporary run workspace on commit. The manifest stores identifiers and metadata, not copied conversation bodies.
+
+## Local embeddings and telemetry
+
+MemU's OpenAI-compatible embedding client can target a local Ollama server. A setup recipe uses `nomic-embed-text` through `http://localhost:11434/v1`; this keeps embedding calls on-device when Ollama is local. The embedding model is separate from the chat model Hermes uses to run memory-extraction jobs. AI Brain sets `MEMU_TELEMETRY=0` for its own MemU subprocesses by default. For later background Hermes hooks, set `[telemetry] enabled = false` in `~/.memu/config.toml`.
 
 ## MemU integration boundary
 
