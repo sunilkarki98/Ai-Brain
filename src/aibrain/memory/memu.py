@@ -80,7 +80,7 @@ def _memu_mode() -> str:
             for line in config_path.read_text(encoding="utf-8").splitlines():
                 key, separator, raw_value = line.partition("=")
                 if separator and key.strip() == "MEMU_MEMORY_MODE":
-                    value = raw_value.strip().strip("\\"'").lower()
+                    value = raw_value.strip().strip("\"'").lower()
                     break
         if isinstance(value, str):
             return value.strip().lower() or "local"
@@ -133,7 +133,7 @@ def _message_is_memory_input(message: dict[str, Any]) -> bool:
     channel = metadata.get("channel")
     if isinstance(channel, str) and channel.lower() in EXCLUDED_CHANNELS:
         return False
-    recipient = message.get("recipient")
+    recipient = metadata.get("recipient")
     if recipient not in (None, "", "all"):
         return False
     return True
@@ -278,7 +278,7 @@ def _append_memory_provenance(job_path: Path, source: dict[str, Any], manifest_p
 def _manifest_location(store: ArchiveStore, run_id: str) -> Path:
     if not RUN_ID_PATTERN.fullmatch(run_id):
         raise ValueError("Invalid MemU run ID")
-    return store.path.parent / "memu-runs" / run_id / "sources.json"
+    return store.path.expanduser().resolve().parent / "memu-runs" / run_id / "sources.json"
 
 
 def prepare_memu_run(
@@ -297,7 +297,7 @@ def prepare_memu_run(
     executable = _memu_executable(which)
     _doctor(executable, run=run)
 
-    staging_root = _private_directory(store.path.parent / "memu-staging")
+    staging_root = _private_directory(store.path.expanduser().resolve().parent / "memu-staging")
     with tempfile.TemporaryDirectory(prefix="export-", dir=staging_root) as temporary:
         export_dir = Path(temporary)
         payload_paths: list[Path] = []
@@ -404,11 +404,19 @@ def commit_memu_run(
 
     executable = _memu_executable(which)
     _doctor(executable, run=run)
-    result = _run_checked(
-        [executable, "memorize", "commit", run_id, "--json"],
-        run=run,
-        cwd=Path.home(),
-    )
+    manifest["status"] = "commit_in_progress"
+    manifest["commit_started_at"] = _utc_now()
+    _write_private(manifest_path, json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
+    try:
+        result = _run_checked(
+            [executable, "memorize", "commit", run_id, "--json"],
+            run=run,
+            cwd=Path.home(),
+        )
+    except RuntimeError:
+        manifest["status"] = "commit_requires_inspection"
+        _write_private(manifest_path, json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
+        raise
     try:
         committed = json.loads(result.stdout) if result.stdout.strip() else {}
     except json.JSONDecodeError:
