@@ -50,9 +50,10 @@ def sample_chatgpt_export():
 
 def client_for(tmp_path):
     app = create_app(tmp_path / "data" / "archive.sqlite3")
-    client = TestClient(app)
+    client = TestClient(app, base_url="http://127.0.0.1")
     home = client.get("/")
     assert home.status_code == 200
+    assert "httponly" in home.headers.get("set-cookie", "").lower()
     token = client.cookies.get("csrf_token")
     assert token
     return client, token
@@ -235,6 +236,8 @@ def test_dashboard_reviews_edits_approves_rejects_and_commits_only_approved_file
         manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
         return {"status": "committed", "run_id": run_id, "committed_files": manifest["committed_files"]}
 
+    monkeypatch.setattr(memu, "_memu_executable", lambda which: "/usr/bin/memu")
+    monkeypatch.setattr(memu, "_doctor", lambda **kwargs: None)
     monkeypatch.setattr(memu, "commit_memu_run", fake_commit)
     committed = client.post(
         f"/api/memory/runs/{run_id}/commit",
