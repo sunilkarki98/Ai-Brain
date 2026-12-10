@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1018">
+  <meta name="csrf-token" content="">
+  <title>AI Brain — Personal Knowledge</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="AI Brain home">
+        <span class="brand-mark">A</span>
+        <span><strong>AI Brain</strong><small>PERSONAL KNOWLEDGE</small></span>
+      </a>
+
+      <div class="nav-label">WORKSPACE</div>
+      <nav class="primary-nav" aria-label="Main navigation">
+        <button class="nav-item active" data-view="overview"><span class="nav-icon">⌂</span> Overview</button>
+        <button class="nav-item" data-view="conversations"><span class="nav-icon">▤</span> Conversations</button>
+        <button class="nav-item" data-view="memory"><span class="nav-icon">✳</span> Memory review <span id="review-count" class="nav-count">0</span></button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="local-card">
+          <span class="local-dot"></span>
+          <div><strong>Private workspace</strong><small>Running on this device</small></div>
+        </div>
+        <div class="sidebar-foot">LOCAL-FIRST · YOUR DATA STAYS YOURS</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="breadcrumb"><span>AI Brain</span><span class="crumb-divider">/</span><strong id="page-crumb">Overview</strong></div>
+        <div class="top-actions"><span class="status-pill"><i></i> Local service</span><button id="refresh-button" class="icon-button" title="Refresh data" aria-label="Refresh data">↻</button></div>
+      </header>
+
+      <section id="overview-view" class="view active">
+        <div class="page-intro">
+          <div><p class="eyebrow">YOUR KNOWLEDGE, CONNECTED</p><h1>Good to have you back.</h1><p class="subhead">A private home for the things you learn, decide, build and discuss with AI.</p></div>
+          <button class="button button-primary" data-action="open-import">＋ Import conversations</button>
+        </div>
+
+        <div class="stat-grid">
+          <article class="stat-card"><div class="stat-label">Conversations</div><div class="stat-value" id="stat-conversations">—</div><div class="stat-note">Across connected sources</div></article>
+          <article class="stat-card"><div class="stat-label">Messages archived</div><div class="stat-value" id="stat-messages">—</div><div class="stat-note">Searchable conversation text</div></article>
+          <article class="stat-card"><div class="stat-label">Original versions</div><div class="stat-value" id="stat-versions">—</div><div class="stat-note">Source history preserved</div></article>
+          <article class="stat-card stat-card-accent"><div class="stat-label">Needs review</div><div class="stat-value" id="stat-pending">—</div><div class="stat-note">Draft memory files awaiting a decision</div></article>
+        </div>
+
+        <div class="section-grid">
+          <section class="panel import-panel">
+            <div class="panel-heading"><div><p class="eyebrow">BRING YOUR HISTORY</p><h2>Connect your sources</h2></div><span class="panel-symbol">↗</span></div>
+            <p class="panel-copy">Import a downloaded ChatGPT export or read your local Hermes history. Original data is kept in your private archive.</p>
+            <div class="import-actions">
+              <label class="button button-primary upload-button" for="chatgpt-file">Choose ChatGPT export</label>
+              <input id="chatgpt-file" type="file" accept=".zip,.json,application/zip,application/json" hidden>
+              <button id="hermes-import" class="button button-secondary">Import Hermes history</button>
+            </div>
+            <div id="import-feedback" class="inline-feedback" role="status">Imports run locally. Nothing is uploaded to a hosted service.</div>
+          </section>
+
+          <section class="panel source-panel">
+            <div class="panel-heading"><div><p class="eyebrow">IMPORT STATUS</p><h2>Your sources</h2></div><span class="muted-label">Local archive</span></div>
+            <div id="source-list" class="source-list"><div class="empty-state compact">No imported sources yet.</div></div>
+          </section>
+        </div>
+
+        <section class="panel recent-panel">
+          <div class="panel-heading"><div><p class="eyebrow">RECENTLY ADDED</p><h2>Latest conversations</h2></div><button class="text-button" data-view="conversations">View all <span>→</span></button></div>
+          <div id="recent-list" class="recent-list"><div class="empty-state">Your conversations will appear here after import.</div></div>
+        </section>
+      </section>
+
+      <section id="conversations-view" class="view">
+        <div class="page-intro compact-intro"><div><p class="eyebrow">YOUR ARCHIVE</p><h1>Conversations</h1><p class="subhead">Search the history behind your ideas, decisions and projects.</p></div></div>
+        <section class="panel conversation-panel">
+          <div class="search-row">
+            <div class="search-box"><span>⌕</span><input id="conversation-search" type="search" placeholder="Search conversations, decisions, tools…" autocomplete="off"><kbd>ENTER</kbd></div>
+            <select id="provider-filter" aria-label="Filter by source"><option value="">All sources</option><option value="chatgpt">ChatGPT</option><option value="hermes">Hermes</option></select>
+          </div>
+          <div class="conversation-layout">
+            <div id="conversation-results" class="conversation-results"><div class="empty-state">Search or choose a source to browse your archive.</div></div>
+            <article id="conversation-detail" class="conversation-detail">
+              <div class="detail-placeholder"><div class="placeholder-icon">▤</div><h3>Select a conversation</h3><p>Choose a result to read the original messages and trace the discussion.</p></div>
+            </article>
+          </div>
+        </section>
+      </section>
+
+      <section id="memory-view" class="view">
+        <div class="page-intro compact-intro"><div><p class="eyebrow">YOUR LONG-TERM CONTEXT</p><h1>Memory review</h1><p class="subhead">Review what AI has extracted before it becomes part of your persistent memory.</p></div></div>
+        <div class="review-banner"><span class="review-banner-icon">✳</span><div><strong>You stay in control.</strong><p>Edit each draft, inspect its source conversations, then approve or reject it. Only approved files are committed to MemU.</p></div></div>
+        <div class="memory-layout">
+          <section class="panel run-panel"><div class="panel-heading"><div><p class="eyebrow">MEMORY RUNS</p><h2>Draft batches</h2></div><button id="prepare-memory" class="button button-primary button-small">Prepare memories</button></div><p class="panel-copy">Create a source-linked draft from your imported conversations. Nothing is saved to long-term memory until you review and approve it.</p><div id="memory-runs" class="memory-runs"><div class="empty-state compact">No memory drafts yet. Import conversations, then prepare your first batch.</div></div></section>
+          <section class="panel review-panel" id="review-workspace"><div class="detail-placeholder"><div class="placeholder-icon">✳</div><h3>Choose a memory batch</h3><p>Prepared memory and skill files will appear here after an extraction run has been processed in Hermes.</p></div></section>
+        </div>
+      </section>
+
+      <footer class="app-footer"><span>AI Brain</span><span>Local-first by design</span><span id="db-location"></span></footer>
+    </main>
+  </div>
+
+  <div id="import-modal" class="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="import-title">
+      <button class="modal-close" data-action="close-import" aria-label="Close">×</button>
+      <p class="eyebrow">ADD YOUR HISTORY</p><h2 id="import-title">Import conversations</h2>
+      <p>Choose an export from ChatGPT or import the active conversations from the local Hermes session database.</p>
+      <label class="button button-primary modal-upload" for="chatgpt-file">Choose ChatGPT export</label>
+      <button id="hermes-import-modal" class="button button-secondary button-full">Import Hermes history</button>
+      <p class="modal-note">Your exports are processed by this local app and stored in the private AI Brain archive.</p>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

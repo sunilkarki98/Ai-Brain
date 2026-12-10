@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+venv/
+build/
+dist/
+*.egg-info/
+
+# Local runtime data: never commit conversations, memories, or databases
+data/
+var/
+.private/
+.ai-brain/
+*.sqlite
+*.sqlite3
+*.db
+*.db-wal
+*.db-shm
+*.jsonl
+*.zip
+*.export
+imports/
+exports/
+memory-vault/
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+credentials/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

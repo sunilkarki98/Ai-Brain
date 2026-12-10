@@ -1,0 +1,78 @@
+name: Tests
+
+on:
+  push:
+    branches: ["main", "feat/**"]
+  pull_request:
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[test]"
+      - name: Run tests
+        run: python -m pytest
+
+  memu-integration-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install MemU optional extra
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[test,memory]"
+      - name: Verify integration commands
+        run: |
+          memu-hermes --help
+          memu-hermes doctor --help
+          aibrain integrations hermes --help
+
+  mcp-integration-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install MCP optional extra
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[test,mcp]"
+      - name: Verify MCP CLI
+        run: aibrain-mcp --help
+      - name: Test read-only MCP tools
+        run: python -m pytest tests/test_mcp_server.py tests/test_archive_store.py
+
+  dashboard-integration-smoke:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Validate Linux desktop launcher scripts
+        run: bash -n scripts/install-desktop.sh scripts/launch-dashboard.sh scripts/stop-dashboard.sh
+      - name: Install dashboard optional extra
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[test,web]"
+      - name: Test local dashboard
+        run: python -m pytest tests/test_web_dashboard.py
