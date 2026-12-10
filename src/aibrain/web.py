@@ -29,7 +29,7 @@ from aibrain.memory.memu import (
 
 MAX_CHATGPT_UPLOAD_BYTES = 512 * 1024 * 1024
 STATIC_DIR = Path(__file__).with_name("static")
-LOCAL_HOSTS = {"127.0.0.1", "localhost", "testserver"}
+LOCAL_HOSTS = {"127.0.0.1", "localhost"}
 
 
 class MemoryFileEdit(BaseModel):
@@ -62,7 +62,7 @@ def create_app(database_path: str | Path | None = None) -> FastAPI:
 
     app.add_middleware(
         TrustedHostMiddleware,
-        allowed_hosts=["127.0.0.1", "localhost", "testserver"],
+        allowed_hosts=["127.0.0.1", "localhost"],
     )
 
     @app.middleware("http")
@@ -286,6 +286,9 @@ def create_app(database_path: str | Path | None = None) -> FastAPI:
 
 def serve(database_path: str | Path | None = None, *, port: int = 8765) -> int:
     """Run the dashboard on loopback only."""
+    if not 1024 <= int(port) <= 65535:
+        raise ValueError("Dashboard port must be between 1024 and 65535.")
+
     try:
         import uvicorn
     except ImportError as exc:
