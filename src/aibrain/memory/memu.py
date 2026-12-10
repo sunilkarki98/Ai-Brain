@@ -485,7 +485,7 @@ def commit_memu_run(
         raise ValueError(f"MemU run is not awaiting commit (status={manifest.get('status')!r})")
 
     executable = _memu_executable(which)
-    _doctor(executable, run=run)
+    _doctor(which=which, run=run)
     manifest["status"] = "commit_in_progress"
     manifest["commit_started_at"] = _utc_now()
     _write_private(manifest_path, json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
