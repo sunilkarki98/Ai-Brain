@@ -313,3 +313,53 @@ def test_memory_prepare_requires_the_hermes_backend_doctor_binary(tmp_path, monk
 
     with pytest.raises(RuntimeError, match="Hermes host adapter is not installed"):
         prepare_memu_run(store, which=only_core_cli, run=lambda *a, **k: None)
+
+
+def test_ambiguous_memu_commit_response_blocks_automatic_retry(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("MEMU_DB", str(tmp_path / "memu.sqlite3"))
+    store = ArchiveStore(tmp_path / "archive.sqlite3")
+    store.import_conversation(chatgpt_conversation())
+    base_run, _, _ = make_fake_memu_run(tmp_path)
+    prepared = prepare_memu_run(store, which=lambda name: f"/usr/bin/{name}", run=base_run)
+
+    def invalid_commit_run(command, **kwargs):
+        if command[1:3] == ["memorize", "commit"]:
+            return CompletedProcess(command, 0, "not-json", "")
+        return base_run(command, **kwargs)
+
+    with pytest.raises(RuntimeError, match="commit may have completed"):
+        commit_memu_run(
+            store,
+            prepared["run_id"],
+            which=lambda name: f"/usr/bin/{name}",
+            run=invalid_commit_run,
+        )
+
+    manifest_path = Path(prepared["source_manifest"])
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert manifest["status"] == "commit_requires_inspection"
+
+    with pytest.raises(ValueError, match="not awaiting commit"):
+        commit_memu_run(
+            store,
+            prepared["run_id"],
+            which=lambda name: f"/usr/bin/{name}",
+            run=base_run,
+        )
+
+
+def test_memu_database_config_is_read_from_local_toml_table(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.delenv("MEMU_DB", raising=False)
+    monkeypatch.delenv("MEMU_CONFIG", raising=False)
+    config = tmp_path / ".memu" / "config.toml"
+    config.parent.mkdir()
+    config.write_text(
+        'mode = "local"\\n[local]\\ndb = "/tmp/memu-local.sqlite3"\\n',
+        encoding="utf-8",
+    )
+
+    from aibrain.memory.memu import _configured_memu_database
+
+    assert _configured_memu_database() == "/tmp/memu-local.sqlite3"
