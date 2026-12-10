@@ -48,6 +48,14 @@ The initial archive works without an LLM, embeddings, vector database, GPU, or c
 - Hermes: AI Brain can manually/incrementally import the canonical local session database read-only. MemU also has a native host adapter and a supported end-of-session hook; installation is opt-in, changes local Hermes hook configuration and managed SOUL.md instructions, and must be reversible.
 - Other agents: prefer maintained upstream adapters over custom scraping. Each adapter must document its data source, permissions, and update behavior.
 
+## Read-only MCP server
+
+The optional MCP server uses the official Python SDK v1.x maintenance line (pinned to 1.30.0) and runs over stdio. It opens an existing archive with SQLite `mode=ro` and `PRAGMA query_only=ON`; it does not create or migrate a missing database.
+
+Its only tools are `search_conversations`, `list_recent_conversations`, `get_conversation`, and `get_archive_stats`. Tool responses read the normalized conversation index only. They never expose `source_versions.raw_json`, ChatGPT analysis channels/tool-recipient messages, Hermes system prompts, reasoning sidecars, credentials, or archive write APIs.
+
+Hermes connection instructions are documented in [mcp-hermes-setup.md](mcp-hermes-setup.md). The configuration recommends a tool allowlist and disables resource/prompt wrappers.
+
 ## MCP policy
 
 The first MCP surface should be read-only: search approved memories, search archived conversations, retrieve a conversation, and fetch a project context pack. Writes, deletion, and memory approval remain in the local application until authorization and audit behavior are tested.
