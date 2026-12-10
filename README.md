@@ -22,6 +22,28 @@ AI Brain is designed to collect conversations from AI tools, preserve the origin
 
 See the architecture, open-source review, and roadmap in the docs directory.
 
+## First memory workflow
+
+After importing a ChatGPT export, preview the newest eligible conversations without sending any content to MemU:
+
+```bash
+aibrain memory prepare --dry-run
+```
+
+Prepare a batch of up to ten sessions:
+
+```bash
+aibrain memory prepare --limit 10
+```
+
+AI Brain calls MemU's local backend to prepare the jobs, then prints the executor prompt and the memory review directory. It does not start Hermes, call an LLM, or commit memory automatically. Run the printed prompt in a Hermes session, inspect the generated Markdown files, and commit only after review:
+
+```bash
+aibrain memory commit <run-id> --confirm
+```
+
+To select exact sessions, repeat `--conversation-id`. AI Brain uses the ChatGPT export's `current_node` ancestry where available so abandoned answer branches are not treated as accepted decisions. Each job receives a private source manifest and instructions to cite the original message IDs. MemU is configured separately; AI Brain refuses cloud mode for this initial import path.
+
 ## Privacy and safety
 
 **Do not put personal conversation exports, databases, API keys, tokens, or private memory files in this Git repository.** Runtime data belongs in a local data directory excluded from version control.
