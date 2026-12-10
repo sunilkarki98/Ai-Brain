@@ -132,7 +132,6 @@ def test_memu_input_excludes_analysis_and_tool_recipient_messages():
     payload, sources = build_memu_input(candidate)
     assert payload is not None
     assert [item["role"] for item in payload["items"]] == ["user", "assistant"]
-    assert [item["external_id"] for item in sources["messages"]] == []
     assert [item["source_ref"] for item in sources["messages"]] == [
         "chatgpt:conversation-id#user-1",
         "chatgpt:conversation-id#assistant-1",
