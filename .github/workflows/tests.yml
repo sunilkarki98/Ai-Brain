@@ -23,3 +23,19 @@ jobs:
           python -m pip install -e ".[test]"
       - name: Run tests
         run: python -m pytest
+
+  memu-integration-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install MemU optional extra
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[test,memory]"
+      - name: Verify integration commands
+        run: |
+          memu-hermes --help
+          aibrain integrations hermes --help

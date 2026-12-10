@@ -7,13 +7,14 @@ Reviewed on 2026-12-10. This is an engineering assessment, not a legal opinion. 
 Repository: https://github.com/NevaMind-AI/memU
 
 - License: Apache-2.0 (confirmed in LICENSE.txt and the README badge).
-- Current source declares version 3.0.0-beta.0 and Python 3.11+.
+- The v3.0.0-beta.0 release was published on 2026-12-09; the source requires Python 3.11+.
+- AI Brain pins the optional memory extra to the exact 3.0.0b0 package version instead of allowing silent upgrades.
 - Includes host adapters for Hermes, Claude Code, Codex, Cursor, OpenClaw, Pi, and other supported environments.
 - The Hermes adapter reads the local state.db through a read-only SQLite connection, recognizes the supported session/message schema, and normalizes messages for the shared processing pipeline.
 - The Hermes integration can register an on-session-end hook and launch detached memory processing. Its installer writes managed instructions and hook configuration; this requires local user-machine installation and a verification/reversal path.
 - It provides a file-based memory workflow and a SQLite-backed memory service.
 
-Decision: use MemU as the preferred memory/extraction engine and reuse its maintained host integration rather than forking a private Hermes database reader. Treat its beta release status, embedding-provider requirements, default configuration, and hook behavior as explicit integration risks. Pin a verified version; do not silently upgrade.
+Decision: use MemU as an optional memory/extraction engine and reuse its maintained host integration rather than forking a private Hermes database reader. Its beta status and embedding-provider configuration remain explicit integration risks. The package is optional and exactly version-pinned; a dedicated CI smoke test verifies installation and the Hermes CLI entry point.
 
 ## Deferred: OpenAugi
 

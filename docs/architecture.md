@@ -45,3 +45,7 @@ The initial archive works without an LLM, embeddings, vector database, GPU, or c
 ## MCP policy
 
 The first MCP surface should be read-only: search approved memories, search archived conversations, retrieve a conversation, and fetch a project context pack. Writes, deletion, and memory approval remain in the local application until authorization and audit behavior are tested.
+
+## MemU integration boundary
+
+MemU is installed through the optional memory extra and invoked through its official CLI. AI Brain does not vendor MemU source or access its internal database schema. The Hermes adapter is installed only after an explicit confirmation because it updates Hermes hook configuration and the managed SOUL.md section. Retrieval is delegated to the official MemU Hermes command. The memory extra is version-pinned because the upstream release is beta.

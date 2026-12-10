@@ -7,6 +7,7 @@ import json
 import sys
 
 from aibrain.archive import ArchiveStore, import_chatgpt_export
+from aibrain.integrations import run_hermes_action
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -23,13 +24,35 @@ def build_parser() -> argparse.ArgumentParser:
 
     commands.add_parser("stats", help="Show local archive counts")
     commands.add_parser("conversations", help="List recently imported conversations")
+
+    integrations = commands.add_parser("integrations", help="Manage optional AI-tool integrations")
+    hosts = integrations.add_subparsers(dest="host", required=True)
+    hermes = hosts.add_parser("hermes", help="Use MemU's maintained Hermes integration")
+    actions = hermes.add_subparsers(dest="integration_action", required=True)
+
+    actions.add_parser("doctor", help="Check the MemU and Hermes integration configuration")
+    install = actions.add_parser("install", help="Install the MemU hook and managed Hermes instructions")
+    install.add_argument(
+        "--confirm",
+        action="store_true",
+        help="Confirm changes to Hermes hook configuration and the managed SOUL.md section",
+    )
+    retrieve = actions.add_parser("retrieve", help="Search the shared MemU memory")
+    retrieve.add_argument("query")
     return parser
 
 
 def main() -> int:
     args = build_parser().parse_args()
-    store = ArchiveStore(args.db)
     try:
+        if args.command == "integrations":
+            return run_hermes_action(
+                args.integration_action,
+                query=getattr(args, "query", None),
+                confirm=getattr(args, "confirm", False),
+            )
+
+        store = ArchiveStore(args.db)
         if args.command == "import-chatgpt":
             result = import_chatgpt_export(store, args.path)
             print(json.dumps(result, indent=2))
