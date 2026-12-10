@@ -2,9 +2,9 @@
 set -Eeuo pipefail
 
 ROOT="$(cd -- "$(dirname -- "$0")/.." && pwd)"
-PYTHON_BIN="\${AI_BRAIN_PYTHON:-python3}"
+PYTHON_BIN="${AI_BRAIN_PYTHON:-python3}"
 VENV_DIR="$ROOT/.venv"
-APP_DIR="\${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+APP_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
 
 fail() {
   printf 'AI Brain setup failed: %s\n' "$*" >&2
@@ -36,9 +36,9 @@ mkdir -p "$APP_DIR"
 
 desktop_quote() {
   local value="$1"
-  value="\${value//\\/\\\\}"
-  value="\${value//\"/\\\"}"
-  value="\${value//%/%%}"
+  value="${value//\\/\\\\}"
+  value="${value//\"/\\\"}"
+  value="${value//%/%%}"
   printf '"%s"' "$value"
 }
 
@@ -92,5 +92,5 @@ fi
 printf '\nAI Brain desktop shortcuts installed.\n'
 printf 'Open "AI Brain" from the Applications menu. Use "Stop AI Brain" to stop it.\n'
 printf 'Dashboard URL: http://127.0.0.1:8765\n'
-printf 'Logs: %s/ai-brain/dashboard.log\n' "\${XDG_STATE_HOME:-$HOME/.local/state}"
+printf 'Logs: %s/ai-brain/dashboard.log\n' "${XDG_STATE_HOME:-$HOME/.local/state}"
 printf '\nOnly the dashboard extra was installed. MemU and Hermes hooks were not installed or changed.\n'
