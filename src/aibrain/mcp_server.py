@@ -34,6 +34,7 @@ def create_server(database_path: str | Path | None = None):
     """Build the stdio MCP server; the MCP dependency is optional."""
     try:
         from mcp.server.fastmcp import FastMCP
+        from mcp.types import ToolAnnotations
     except ImportError as exc:
         raise RuntimeError(
             'MCP support is optional. Install it with: python -m pip install -e ".[mcp]"'
@@ -42,7 +43,7 @@ def create_server(database_path: str | Path | None = None):
     path = Path(database_path).expanduser() if database_path is not None else default_database_path()
     server = FastMCP("AI Brain", instructions=INSTRUCTIONS)
 
-    @server.tool()
+    @server.tool(annotations=ToolAnnotations(readOnlyHint=True))
     def search_conversations(
         query: str,
         provider: str | None = None,
@@ -65,7 +66,7 @@ def create_server(database_path: str | Path | None = None):
             "results": results,
         }
 
-    @server.tool()
+    @server.tool(annotations=ToolAnnotations(readOnlyHint=True))
     def list_recent_conversations(
         provider: str | None = None,
         limit: int = 20,
@@ -85,7 +86,7 @@ def create_server(database_path: str | Path | None = None):
             "conversations": conversations,
         }
 
-    @server.tool()
+    @server.tool(annotations=ToolAnnotations(readOnlyHint=True))
     def get_conversation(
         provider: str,
         conversation_id: str,
@@ -117,7 +118,7 @@ def create_server(database_path: str | Path | None = None):
             }
         return {"found": True, **conversation}
 
-    @server.tool()
+    @server.tool(annotations=ToolAnnotations(readOnlyHint=True))
     def get_archive_stats() -> dict[str, int]:
         """Get the number of conversations, normalized messages, and archived source versions."""
         store = _reader(path)
