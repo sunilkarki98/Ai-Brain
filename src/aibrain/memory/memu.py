@@ -95,6 +95,45 @@ def _memu_mode() -> str:
     return "local"
 
 
+def _configured_memu_database() -> str | None:
+    """Resolve MemU's configured database without invoking its mutating config migration."""
+    value = os.environ.get("MEMU_DB", "").strip()
+    if value:
+        return value
+
+    explicit = os.environ.get("MEMU_CONFIG")
+    if explicit:
+        config_path = Path(explicit).expanduser()
+        legacy_path = Path(os.environ.get("MEMU_CONFIG_ENV", Path.home() / ".memu" / "config.env")).expanduser()
+    elif "MEMU_CONFIG_ENV" in os.environ:
+        legacy_path = Path(os.environ["MEMU_CONFIG_ENV"]).expanduser()
+        toml_path = legacy_path.with_suffix(".toml")
+        config_path = toml_path if toml_path.is_file() else legacy_path
+    else:
+        config_path = Path.home() / ".memu" / "config.toml"
+        legacy_path = Path.home() / ".memu" / "config.env"
+        if not config_path.is_file():
+            config_path = legacy_path
+
+    if not config_path.is_file() and legacy_path.is_file():
+        config_path = legacy_path
+    if not config_path.is_file():
+        return None
+
+    if config_path.suffix.lower() == ".toml":
+        with config_path.open("rb") as stream:
+            local = tomllib.load(stream).get("local", {})
+        value = local.get("db") if isinstance(local, dict) else None
+        return value.strip() if isinstance(value, str) and value.strip() else None
+
+    for line in config_path.read_text(encoding="utf-8").splitlines():
+        key, separator, raw_value = line.partition("=")
+        if separator and key.strip() == "MEMU_DB":
+            value = raw_value.strip().strip("\\\"'")
+            return value or None
+    return None
+
+
 def _memu_executable(which: WhichCommand) -> str:
     executable = which("memu")
     if not executable:
@@ -102,6 +141,21 @@ def _memu_executable(which: WhichCommand) -> str:
     if _memu_mode() != "local":
         raise RuntimeError(
             "AI Brain's initial memory import is local-only. Set MemU mode to local before preparing a memory run."
+        )
+    database = _configured_memu_database()
+    if not database:
+        raise RuntimeError(
+            "MemU local SQLite storage is not configured. Configure local.db in ~/.memu/config.toml first."
+        )
+    normalized_database = database.strip().lower()
+    if (
+        normalized_database in {":memory:", "inmemory"}
+        or normalized_database.startswith(("postgres://", "postgresql://"))
+        or (normalized_database.startswith("sqlite://") and normalized_database.endswith(":memory:"))
+        or "://" in normalized_database and not normalized_database.startswith("sqlite://")
+    ):
+        raise RuntimeError(
+            "AI Brain requires a persistent local SQLite MemU database; remote and in-memory stores are not allowed."
         )
     return executable
 
