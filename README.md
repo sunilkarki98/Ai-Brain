@@ -18,7 +18,7 @@ AI Brain is designed to collect conversations from AI tools, preserve the origin
 - [MemU](https://github.com/NevaMind-AI/memU) — candidate memory engine and host adapters, including Hermes session processing. Apache-2.0.
 - ChatGPT export importer — an AI Brain adapter that preserves imported source conversations before memory extraction.
 - Hermes — use the supported local session database integration; never write to or modify Hermes's database.
-- [MemU](https://github.com/NevaMind-AI/memU) — optional, pinned memory engine with a maintained Hermes integration. Install the extra with python -m pip install -e .[memory].
+- [MemU](https://github.com/NevaMind-AI/memU) — optional, pinned memory engine with a maintained Hermes integration. Install the pinned upstream source extra with `python -m pip install -e ".[memory]"` (requires Git).
 - MCP — expose approved knowledge and searchable conversation context to other compatible AI clients.
 
 See the architecture, open-source review, and roadmap in the docs directory.
